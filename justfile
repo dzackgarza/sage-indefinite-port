@@ -126,3 +126,14 @@ ci-acceptance family shard shards selection:
     mapfile -t tests < <(python3 ci/plan_acceptance.py nodes {{selection}} {{shard}})
     "$sage_python" ci/pytest_batches.py --python "$sage_python" --out "$out" --batch-size 10 -- "${tests[@]}" 2>&1 | tee "$out/log"
     exit "${PIPESTATUS[0]}"
+
+[doc("Install or refresh the OpenMath OS worker tools.")]
+setup-openmath-os:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ ! -e "$HOME/ai/.git" ]]; then
+        git clone --depth 1 --single-branch --branch main https://github.com/dzackgarza/ai.git "$HOME/ai"
+    else
+        git -C "$HOME/ai" pull --ff-only
+    fi
+    REPO="$HOME/ai" just -f "$HOME/ai/justfile" setup-openmath-os
