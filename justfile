@@ -6,22 +6,27 @@ ai_review_ci_workflow_template_version := "1"
 ai_review_ci_local_delegation := "global-justfile"
 ai_review_ci_default_branch := "main"
 [doc("List available recipes.")]
+[private]
 default:
     @just --list
 
 [doc("Run ambient SageMath QC through the central implementation.")]
+[private]
 ambient:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . ambient
 
 [doc("Run commit-tier SageMath QC through the central implementation.")]
+[private]
 test-commit:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . test-commit
 
 [doc("Syntax checks on outgoing commits (not a full SageMath test run).")]
+[private]
 test-push:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . test-push
 
 [doc("Run CI acceptance QC through the central implementation.")]
+[private]
 test-ci:
     @just -f ~/ai-review-ci/justfiles/sage.just -d . test-ci
 
@@ -39,6 +44,7 @@ test-node node:
     "${SAGE_BIN:-sage}" -c "import sage.all, sys; from ci.one_node import run; sys.exit(run($node_literal))"
 
 [doc("Run the README example as a doctest; it is the smallest acceptance.")]
+[private]
 readme-example:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -52,6 +58,7 @@ readme-example:
 ci_dir := ".tmp/ci"
 
 [doc("CI only: install the acceptance dependencies into the Sage image's interpreter.")]
+[private]
 ci-provision-sage:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -75,6 +82,7 @@ ci-provision-sage:
     git clone --quiet --depth 1 https://github.com/dzackgarza/ai-review-ci {{ci_dir}}/ai-review-ci
 
 [doc("CI only: the bridge's Julia environment, instantiated and precompiled into the default depot.")]
+[private]
 ci-provision-julia:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -83,6 +91,7 @@ ci-provision-julia:
     JULIA_PKG_PRECOMPILE_AUTO=0 julia --project="$env_dir" -e 'using Pkg; bridge_project = Base.active_project(); Pkg.activate("v$(VERSION.major).$(VERSION.minor)"; shared=true); Pkg.instantiate(); Pkg.activate(dirname(bridge_project)); Pkg.instantiate(); using Oscar, JSON'
 
 [doc("CI only: run one long true witness from witnesses/ against the provider at the head of its main branch.")]
+[private]
 ci-witness file test:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -99,6 +108,7 @@ ci-witness file test:
     exit "${PIPESTATUS[0]}"
 
 [doc("CI only: key Julia packages by the bridge project and shared image lock.")]
+[private]
 ci-julia-key:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -107,6 +117,7 @@ ci-julia-key:
     julia --startup-file=no --project="$env_dir" -e 'using Pkg, SHA; bridge_project = Base.active_project(); Pkg.activate("v$(VERSION.major).$(VERSION.minor)"; shared=true); shared_project = Base.active_project(); inputs = vcat(read(bridge_project), read(shared_project), read(joinpath(dirname(shared_project), "Manifest.toml"))); println("julia-depot-" * bytes2hex(sha256(inputs))[1:16])'
 
 [doc("CI only: run job {{shard}} of the Acceptance plan for corpus {{selection}} (tier1, tier2, full or probe); results land in .tmp/ci/results/<family>-<shard>.")]
+[private]
 ci-acceptance family shard shards selection:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -128,6 +139,7 @@ ci-acceptance family shard shards selection:
     exit "${PIPESTATUS[0]}"
 
 [doc("Install or refresh the OpenMath OS worker tools.")]
+[private]
 setup-openmath-os:
     #!/usr/bin/env bash
     set -euo pipefail
