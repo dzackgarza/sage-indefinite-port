@@ -18,8 +18,8 @@
 
 - [x] T009 Commit the coherent source change with source/customer justification and run commit-tier syntax checks. Evidence: retry `b3a38bf5`; audit/evidence `e3877312`; single-orientation fix `e2225faa`; `just test-commit` staged check and `py_compile` clean.
 - [x] T010 Push `itree/15` to `origin/itree/15`. Evidence: `b3a38bf5..8090339f`, then `8090339f..e2225faa`; remote head verified `e2225faac5b704be442d17ba014cd9d329f2a25f`.
-- [ ] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`. BLOCKED: the worker credential is `github-actions[bot]` and the repository forbids Actions-created PRs. `gh pr create` returns `GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)`; REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` returns the same 403. `GET /actions/permissions/workflow` is also 403, so this token cannot change the setting. Branch is pushed and ready; the exact PR body is committed at `.specify/specs/015-lorentzian-perfect-cells/pull-request.md`, so a maintainer only needs `gh pr create --base main --head itree/15 --body-file .specify/specs/015-lorentzian-perfect-cells/pull-request.md`.
-- [ ] T012 Record exact verification evidence on the owning issue. BLOCKED for the same credential: GraphQL `addComment` and REST `POST /issues/15/comments` both return `Resource not accessible by integration` (403). The durable evidence is committed here, in `source-audit.md`, and in this verification table.
+- [ ] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`. BLOCKED by a repository setting only the owner can change: the worker credential is `github-actions[bot]` and the repository forbids Actions-created PRs. Retried 2026-12-04 at `de1becc6`: `gh pr create --base main --head itree/15 --body-file .specify/specs/015-lorentzian-perfect-cells/pull-request.md` returns `GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)`; REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` (with and without `draft=true`) returns the same 403; `GET /repos/dzackgarza/sage-indefinite-port/actions/permissions/workflow` is also 403, so this token cannot change the setting. Branch is pushed and ready; the exact PR body is committed at `.specify/specs/015-lorentzian-perfect-cells/pull-request.md`. Owner action: enable Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests", or run `gh pr create --repo dzackgarza/sage-indefinite-port --base main --head itree/15 --body-file .specify/specs/015-lorentzian-perfect-cells/pull-request.md` with an owner credential.
+- [ ] T012 Record exact verification evidence on the owning issue. BLOCKED for the same credential: the reusable worker job grants `issues: read`, so GraphQL `addComment` and REST `POST /issues/15/comments` both return `Resource not accessible by integration` (403). The durable evidence is committed here, in `source-audit.md`, and in this verification table.
 
 ## Dependencies
 
@@ -44,6 +44,11 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | `tests/acceptance/test_perfect_domains.sage` on `origin/main` (baseline) | 80 passed |
 | Final code (single source orientation): `test_perfect_domains.sage` | 80 passed in 50.45s |
 | Final code: isometry 145 + orthogonal group 32 + vector orbits 63 + isotropic nodes 9 | 249 passed in 665.84s |
+| 2026-12-04 re-run at `de1becc6`: perfect domains | 80 passed in 66.52s |
+| 2026-12-04 re-run: `test_lorentzian_pairs_are_isometric` | 145 passed in 50.51s |
+| 2026-12-04 re-run: `test_orthogonal_group.sage` | 32 passed in 30.24s |
+| 2026-12-04 re-run: `test_vector_orbits.sage` | 63 passed in 253.14s |
+| 2026-12-04 re-run: isotropic `-k` node sample (I_{2,10} parity + O^+(N) line/plane) | 3 passed in 221.61s |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
