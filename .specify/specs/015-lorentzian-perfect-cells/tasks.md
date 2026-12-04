@@ -16,10 +16,10 @@
 
 ## Phase 3: Delivery
 
-- [x] T009 Commit the coherent source change with source/customer justification and run commit-tier syntax checks.
-- [x] T010 Push `itree/15` to `origin/itree/15`.
-- [x] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`.
-- [x] T012 Record exact verification evidence on the owning issue.
+- [x] T009 Commit the coherent source change with source/customer justification and run commit-tier syntax checks. Evidence: source change `b3a38bf5`; audit/evidence commit `e3877312`; `just test-commit` staged check and `py_compile` clean.
+- [x] T010 Push `itree/15` to `origin/itree/15`. Evidence: `b3a38bf5..e3877312 itree/15 -> itree/15`.
+- [ ] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`. BLOCKED: the worker credential is `github-actions[bot]` and the repository forbids Actions-created PRs. `gh pr create` returns `GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)`; REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` returns the same 403. `GET /actions/permissions/workflow` is also 403, so this token cannot change the setting. Branch is pushed and ready; the exact PR body is committed at `.specify/specs/015-lorentzian-perfect-cells/pull-request.md`, so a maintainer only needs `gh pr create --base main --head itree/15 --body-file .specify/specs/015-lorentzian-perfect-cells/pull-request.md`.
+- [ ] T012 Record exact verification evidence on the owning issue. BLOCKED for the same credential: GraphQL `addComment` and REST `POST /issues/15/comments` both return `Resource not accessible by integration` (403). The durable evidence is committed here, in `source-audit.md`, and in this verification table.
 
 ## Dependencies
 

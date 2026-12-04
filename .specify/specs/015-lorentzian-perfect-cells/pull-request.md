@@ -1,0 +1,33 @@
+## Summary
+
+Completes the source-parity audit and delivery record for the pinned Lorentzian perfect-cell / integral orbit-traversal algorithms (#15).
+
+- Audits every source dispatch branch of `lorentzian_perfect.h` §12 (and its `Lorentzian.g` counterpart) against its production route in `src/sage_indefinite_port/indefinite/lorentzian_cells.py`.
+- Restores the one absent source branch: `LORENTZ_GetOneOutsideRay` retries with `GetRandomMatrixPerturbation` after both orientations hit a forbidden isotropic boundary, instead of raising (commit `b3a38bf5`).
+- Records the complete branch map and the frozen acceptance nodes that exercise each route in `.specify/specs/015-lorentzian-perfect-cells/source-audit.md`.
+
+Allcock edgewalk branches belong to #31 and published T9 consumers to #64; neither is claimed here.
+
+## Source branches covered
+
+`LORENTZ_FindPositiveVectorsKernel` (both `OnlyShortest` modes, total/isotropic CVP, `MaxScal` growth), `LORENTZ_FindPositiveVectors`, `LORENTZ_SearchInitialVector`, `GetRationalIsotropyVectors`, `GetUpperBound`, `LORENTZ_GetOneOutsideRay` (including perturbation retry), `LORENTZ_Kernel_Flipping` (both schemes and exits), `LORENTZ_GetOnePerfect`, `LORENTZ_DoFlipping`, `LORENTZ_TestEquivalence`, `LORENTZ_ComputeStabilizer`, `DataPerfectLorentzianFunc`/`EnumerateAndStore_Serial`, `LORENTZ_ExtractGeneratorsFromObjList`, and `LORENTZ_GetOrbitRepresentative_Kernel` (mark graph, side-pairing transport, components).
+
+## Verification
+
+Runtime: `/sage/.venv/bin/sage` with the `qc_sage_session` pytest plugin. Frozen tests/fixtures unchanged.
+
+| Frozen selector | Result |
+|---|---|
+| `tests/acceptance/test_perfect_domains.sage` (40 forms × total/isotropic) | 80 passed in 52.47s |
+| `test_isometry.sage::test_lorentzian_pairs_are_isometric` | 145 passed in 40.03s |
+| `test_orthogonal_group.sage` | 32 passed in 29.04s |
+| `test_vector_orbits.sage` | 63 passed in 225.82s |
+| `test_isotropic_orbits.sage::test_i_2_10_isotropic_classes_are_one_odd_and_one_even` | 2 passed in 34.02s |
+| `test_isotropic_orbits.sage::test_stabilizer_images_have_dutour_sikiric_hulek_indices` | 4 passed in 112.95s |
+| `test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits` | 1 passed in 147.68s |
+| `test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits` | 2 passed in 216.59s |
+| `test_perfect_domains.sage` on `origin/main` baseline | 80 passed |
+
+The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
+
+Closes #15
