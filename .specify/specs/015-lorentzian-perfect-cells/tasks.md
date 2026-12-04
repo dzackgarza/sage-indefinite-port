@@ -51,6 +51,9 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-04 re-run: isotropic `-k` node sample (I_{2,10} parity + O^+(N) line/plane) | 3 passed in 221.61s |
 | 2026-12-04 re-run at `2d1f3fc5`: `Result_Enumeration_0` total + isotropic | 2 passed in 3.97s |
 | 2026-12-04 re-run at `2d1f3fc5`: perfect domains | 80 passed in 85.37s |
+| 2026-12-04 re-run at `20cc87c7`: isometry 145 + orthogonal group 32 | 177 passed in 102.76s |
+| 2026-12-04 re-run at `20cc87c7`: `test_vector_orbits.sage` | 63 passed in 321.27s |
+| 2026-12-04 re-run at `20cc87c7`: isotropic orbit nodes | 9 passed in 707.76s |
 | 2026-12-04 retry probe at `2d1f3fc5`: constructed `GetOneOutsideRay` boundary witness | retry returns `(0,0,0,-1)`, norm `-1`, upper bound `1` |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
