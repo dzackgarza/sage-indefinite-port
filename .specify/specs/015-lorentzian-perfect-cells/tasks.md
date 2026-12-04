@@ -54,6 +54,8 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-04 re-run at `20cc87c7`: isometry 145 + orthogonal group 32 | 177 passed in 102.76s |
 | 2026-12-04 re-run at `20cc87c7`: `test_vector_orbits.sage` | 63 passed in 321.27s |
 | 2026-12-04 re-run at `20cc87c7`: isotropic orbit nodes | 9 passed in 707.76s |
+| 2026-12-04 rank-2 probe at `c518b6a3`: `U`, `[[2,1],[1,0]]`, `[[2,0],[0,-2]]` in total and isotropic modes | 6/6 traversals: 1 cell, 0 adjacencies, complete, no unpaired facets |
+| 2026-12-04 rank-2 orbit probe at `c518b6a3`: `binary_split_primitive_vector_classes(U, 0/2)` | square 0: 1 null orbit (`-e_0`); square 2: 1 orbit (`-e_0-e_1`); both primitive |
 | 2026-12-04 retry probe at `2d1f3fc5`: constructed `GetOneOutsideRay` boundary witness | retry returns `(0,0,0,-1)`, norm `-1`, upper bound `1` |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every

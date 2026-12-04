@@ -43,6 +43,12 @@ tries the negated ray: that fallback is not in the source and could accept the b
 the source rejects. Over the 80 frozen cases the pinned orientation is accepted 116/116 times,
 so the retry is present but not entered by this corpus. No edgewalk branch is claimed here.
 
+Rank-two branch evidence (2026-12-04, `c518b6a3`): the three research#408 forms `U`,
+`[[2,1],[1,0]]` and `[[2,0],[0,-2]]` each return one quotient cell and zero adjacencies in
+both modes, with `is_complete()` true and no unpaired facets; `binary_split_primitive_vector_classes(U, 0)`
+returns one null orbit and `(U, 2)` one square-two orbit, matching `O(U) = {±I, ±swap}`.
+Temporary diagnostic probe; no frozen test or fixture changed.
+
 Uncovered-by-design surface: exhaustive long-tail corpora (8,821 isotropic existence forms,
 full rank≥5 perfect domains) are frozen long-tail evidence, not the #15 milestone gate. The
 #15 corpus itself (40 forms × 2 modes = 80 nodes) is run in full.
