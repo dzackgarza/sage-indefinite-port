@@ -59,3 +59,9 @@ condition.
 Stabilizer fixture (`lorentzian_stabilizers_cases.json`, 3 datasets): the port's `O(L)`
 generators and each recorded upstream generator set generate the same finite discriminant
 quotient. A temporary uncommitted probe was used; no frozen test or fixture was modified.
+
+Absorbed rank-three isotropic specimen `IsotropicCases_55` (the historical `research#424`
+witness, Gram `[[1440,828,288],[828,480,168],[288,168,59]]`): a temporary probe of
+`isotropic_classes(lattice(gram), 1)` returns **1** primitive line class in 0.74 s, so the
+complete marking-class operation is available, not merely an existence shortcut. No frozen
+test or fixture was modified.
