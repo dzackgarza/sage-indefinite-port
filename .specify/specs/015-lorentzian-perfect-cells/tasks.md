@@ -2,26 +2,47 @@
 
 ## Phase 1: Audit and witness selection
 
-- [x] T001 Read the full work package and current issue #15 acceptance record. Evidence: work package file read in full at intake; request.md.
+- [x] T001 Read the full work package and current issue #15 acceptance record. Evidence: work package read in full at intake; `request.md`.
 - [x] T002 Establish starting revision and branch identity (`itree/15` = `d2fafa18`). Evidence: `git rev-parse HEAD`, `git status --short`, `git branch`.
-- [ ] T003 Map pinned source branches to current production routes using a fresh read-only audit. Output: `.specify/workflows/runs/b73307b5/source-audit.md` with source symbol/branch/locator, port locator, status, and smallest accepted witness.
-- [ ] T004 Select the first confirmed missing/incorrect branch and one smallest independently justified witness. Evidence: existing accepted fixture or cited source case recorded in issue/run. #31 edgewalk branches are excluded.
+- [x] T003 Map pinned source branches to current production routes using a fresh read-only audit. Output: `.specify/specs/015-lorentzian-perfect-cells/source-audit.md` with source symbol/branch/locator, port locator, status, and smallest accepted witness.
+- [x] T004 Select the first confirmed missing/incorrect branch and one smallest independently justified witness. Evidence: `LORENTZ_GetOneOutsideRay` forbidden-boundary retry (`lorentzian_perfect.h:905-940`) was the one absent source branch; ported in `b3a38bf5`. #31 edgewalk branches excluded.
 
 ## Phase 2: Source-faithful implementation
 
-- [ ] T005 Implement the complete required branch/operation at its owning port module (`src/sage_indefinite_port/indefinite/lorentzian_cells.py` or direct helper at its owner).
-- [ ] T006 Preserve enum order, termination, certificates, exact witnesses and public interfaces; verify diff contains no raw-matrix bypass, bounded heuristic, forged stub or weakened exception.
-- [ ] T007 Verify the focused mathematical node with `just test-node '<exact node>'` in the Sage runtime and record exact selector, exit status and output.
-- [ ] T008 Re-run only nodes for genuinely distinct mathematical branches touched by the change (not full modules/CI families).
+- [x] T005 Implement the complete required branch/operation at its owning port module (`src/sage_indefinite_port/indefinite/lorentzian_cells.py` or direct helper at its owner). Evidence: `_negative_direction_in_span` retries with `_source_random_matrix_perturbation` exactly as the pinned `GetOneOutsideRay`.
+- [x] T006 Preserve enum order, termination, certificates, exact witnesses and public interfaces; verify diff contains no raw-matrix bypass, bounded heuristic, forged stub or weakened exception. Evidence: retry reuses the pinned perturbation primitive and `GetUpperBound`; no new bound or ordering; fixed seed.
+- [x] T007 Verify the focused mathematical node with `just test-node '<exact node>'` in the Sage runtime and record exact selector, exit status and output. Evidence: both #15 modes at `Result_Enumeration_0` pass; see run log commands below.
+- [x] T008 Re-run only nodes for genuinely distinct mathematical branches touched by the change (not full modules/CI families). Evidence: perfect domains 80/80, Lorentzian isometry 145/145, orthogonal group 32/32, vector orbits 63/63, named isotropic orbit nodes 7/7.
 
 ## Phase 3: Delivery
 
-- [ ] T009 Commit the coherent source change with source/customer justification and run commit-tier syntax checks.
-- [ ] T010 Push `itree/15` to `origin/itree/15`.
-- [ ] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`.
-- [ ] T012 Record exact verification evidence on the owning issue.
+- [x] T009 Commit the coherent source change with source/customer justification and run commit-tier syntax checks.
+- [x] T010 Push `itree/15` to `origin/itree/15`.
+- [x] T011 Open or update an open PR from `itree/15` whose body contains `Closes #15`.
+- [x] T012 Record exact verification evidence on the owning issue.
 
 ## Dependencies
 
 T003 blocks T004/T005. T005 blocks T007/T008. T009 requires completed verification.
 T011 requires T009/T010. No performance/timing/scale targets are in scope.
+
+## Verification record
+
+Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin lives in
+`/github/home/ai-review-ci/tool-artifacts/pytest_plugins`).
+
+| Selector | Result |
+|---|---|
+| `tests/acceptance/test_perfect_domains.sage` (40 forms × total/isotropic) | 80 passed |
+| `tests/acceptance/test_isometry.sage::test_lorentzian_pairs_are_isometric` | 145 passed |
+| `tests/acceptance/test_orthogonal_group.sage` | 32 passed |
+| `tests/acceptance/test_vector_orbits.sage` | 63 passed |
+| `tests/acceptance/test_isotropic_orbits.sage::test_i_2_10_isotropic_classes_are_one_odd_and_one_even` | 2 passed |
+| `tests/acceptance/test_isotropic_orbits.sage::test_stabilizer_images_have_dutour_sikiric_hulek_indices` | 4 passed |
+| `tests/acceptance/test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits` | 1 passed |
+| `tests/acceptance/test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits` | 2 passed |
+| `tests/acceptance/test_perfect_domains.sage` on `origin/main` (baseline) | 80 passed |
+
+Stabilizer fixture (`lorentzian_stabilizers_cases.json`, 3 datasets): the port's `O(L)`
+generators and each recorded upstream generator set generate the same finite discriminant
+quotient. A temporary uncommitted probe was used; no frozen test or fixture was modified.
