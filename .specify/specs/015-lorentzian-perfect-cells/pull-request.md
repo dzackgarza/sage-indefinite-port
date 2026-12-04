@@ -30,6 +30,8 @@ Runtime: `/sage/.venv/bin/sage` with the `qc_sage_session` pytest plugin. Frozen
 
 Final code (single source orientation) rerun: `test_perfect_domains.sage` 80 passed in 50.45s; the combined isometry 145 + orthogonal group 32 + vector orbits 63 + isotropic nodes 9 run 249 passed in 665.84s. A temporary probe over the 80 cases accepted the pinned negative orientation in all 116 calls, so the corpus does not enter the forbidden-boundary retry.
 
+Current head `2d1f3fc5` rerun on 2026-12-04: the two `Result_Enumeration_0` modes passed (2/2, 3.97s) and the full perfect-domain module passed 80/80 in 85.37s. A temporary probe of the constructed boundary witness (`G = diag(1,1,1,-1)`, `S = [[0,0,0,1],[0,0,1,0]]`, critical `((1,0,0,1),)`, base normal `(-1,1,0,0,0)`, seed `20261204`) enters the restored perturbation retry and returns `(0,0,0,-1)` with norm `-1` and admissible upper bound `1`. No frozen test or fixture was changed.
+
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 
 Closes #15
