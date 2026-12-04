@@ -1331,7 +1331,7 @@ class LorentzianPerfectLocalBackend:
             # Normalizing only the span basis globally changes the source's
             # candidate rows and therefore its negative-vector search order.
             directions = _outside_ray_directions(nullspace, gram)
-            outside_direction = _negative_direction_in_span(normalized, directions, critical, base_normal)
+            outside_direction = _negative_direction_in_span(normalized, directions, critical, base_normal, rng)
             direction_covector = gram * outside_direction.column()
             critical_row = vector(SageQQ, critical[0])
             direction_scalar = (critical_row * direction_covector)[0]
@@ -6568,25 +6568,51 @@ def _negative_direction_in_span(
     spanning_rows: Matrix_rational_dense,
     critical: tuple[tuple[int, ...], ...],
     base_normal: FreeModuleElement[Rational],
+    rng: Random,
 ) -> FreeModuleElement[Rational]:
-    r"""Choose an admissible orientation of the source's negative direction.
+    r"""Choose an admissible outside ray, as in ``LORENTZ_GetOneOutsideRay``.
+
+    The source takes a negative vector of ``SpannBasis * LorMat * SpannBasis^T``,
+    lifts it to the ambient lattice, and asks ``GetUpperBound`` whether the
+    resulting wall is admissible.  When the deterministic negative vector ends
+    at a forbidden isotropic boundary it multiplies ``SpannBasis`` by
+    ``GetRandomMatrixPerturbation`` and retries (Lorentzian.g:1136-1139;
+    lorentzian_perfect.h:866-923).  Preserve that retry rather than failing.
 
     See references/lorentzian-perfect-domain-proof.md, section 3.
     """
     gram = _gram_matrix(lattice).change_ring(SageQQ)
     restricted = spanning_rows * gram * spanning_rows.transpose()
-    negative_row = vector(SageQQ, _source_some_negative_vector(restricted))
-    direction = negative_row * spanning_rows
-    for oriented in (direction, -direction):
-        covector = gram * oriented.column()
+
+    def admissible(direction: FreeModuleElement[Rational]) -> FreeModuleElement[Rational] | None:
+        covector = gram * direction.column()
         scalars = {(vector(SageQQ, row) * covector)[0] for row in critical}
         if len(scalars) != 1:
             raise ArithmeticError("the GetOneOutsideRay direction must pair equally with every critical vector")
         (scalar,) = scalars
         normal = vector(SageQQ, [-scalar, *covector.column(0)])
-        if _upper_bound(gram, base_normal, normal) is not None:
-            return oriented
-    raise ArithmeticError("both orientations of an outside ray end at a forbidden isotropic boundary")
+        return direction if _upper_bound(gram, base_normal, normal) is not None else None
+
+    negative_row = vector(SageQQ, _source_some_negative_vector(restricted))
+    direction = negative_row * spanning_rows
+    for oriented in (direction, -direction):
+        accepted = admissible(oriented)
+        if accepted is not None:
+            return accepted
+    # Lorentzian.g:1136-1139 and lorentzian_perfect.h:866-923: retry with a
+    # random integral perturbation of the span until GetUpperBound succeeds.
+    dimension = int(restricted.nrows())
+    perturbation = _source_random_matrix_perturbation(dimension, rng)
+    while True:
+        perturbed = perturbation * restricted * perturbation.transpose()
+        perturbed_negative = vector(SageQQ, _source_some_negative_vector(perturbed))
+        perturbed_direction = perturbed_negative * perturbation * spanning_rows
+        if (perturbed_direction * gram * perturbed_direction.column())[0] >= 0:
+            raise ArithmeticError("a GetOneOutsideRay perturbation produced a vector inside the cone")
+        accepted = admissible(perturbed_direction)
+        if accepted is not None:
+            return accepted
+        perturbation = perturbation * _source_random_matrix_perturbation(dimension, rng)
 
 
 def _source_permutation_sign_matrix(

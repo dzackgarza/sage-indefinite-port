@@ -18,11 +18,13 @@
 - Functional work first: verify small witnesses, not whole acceptance corpus.
 - Tests: only accepted independent evidence; no self-authored committed tests.
 - Boundary: port owns specialized Lorentzian algorithms; research owns generic primitives.
+- Allcock edgewalk is #31 only (see spec scope boundary).
 
 ## Implementation Strategy
 
 1. Run a read-only audit (subagent) to map #15 source branches to production routes and
-   identify any missing/incorrect branches or public-consumer gaps.
+   identify any missing/incorrect branches or public-consumer gaps. Record result in
+   `.specify/workflows/runs/b73307b5/source-audit.md`.
 2. For the first confirmed gap, establish the smallest existing accepted node/witness and
    fix the source-backed branch.
 3. Verify the focused node, then only the few other nodes for distinct branches touched.
@@ -30,7 +32,8 @@
 5. Open PR from `itree/15` with body containing `Closes #15` only after required
    #15 obligations are satisfied.
 
-## Phase 0/1 Outputs
+## Evidence
 
-No `research.md`, `data-model.md`, `quickstart.md`, or `contracts/` are needed: this is a
-source-translation continuation with frozen public interfaces and acceptance fixtures.
+- Starting revision: `d2fafa18502ea8848f551302764212d068638138` (`git rev-parse HEAD`).
+- Spec/plan/tasks artifacts: `.specify/specs/015-lorentzian-perfect-cells/`.
+- Run request record: `.specify/workflows/runs/b73307b5/request.md`.
