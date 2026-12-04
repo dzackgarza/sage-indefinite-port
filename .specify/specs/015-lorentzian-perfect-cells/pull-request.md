@@ -3,7 +3,7 @@
 Completes the source-parity audit and delivery record for the pinned Lorentzian perfect-cell / integral orbit-traversal algorithms (#15).
 
 - Audits every source dispatch branch of `lorentzian_perfect.h` §12 (and its `Lorentzian.g` counterpart) against its production route in `src/sage_indefinite_port/indefinite/lorentzian_cells.py`.
-- Restores the one absent source branch: `LORENTZ_GetOneOutsideRay` retries with `GetRandomMatrixPerturbation` after both orientations hit a forbidden isotropic boundary, instead of raising (commit `b3a38bf5`).
+- Restores the one absent source branch: `LORENTZ_GetOneOutsideRay` retries with `GetRandomMatrixPerturbation` after the deterministic negative orientation is rejected at a forbidden isotropic boundary, instead of raising (commit `b3a38bf5`); the non-source negated-ray fallback is removed so that rejection is the only path.
 - Records the complete branch map and the frozen acceptance nodes that exercise each route in `.specify/specs/015-lorentzian-perfect-cells/source-audit.md`.
 
 Allcock edgewalk branches belong to #31 and published T9 consumers to #64; neither is claimed here.
@@ -27,6 +27,8 @@ Runtime: `/sage/.venv/bin/sage` with the `qc_sage_session` pytest plugin. Frozen
 | `test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits` | 1 passed in 147.68s |
 | `test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits` | 2 passed in 216.59s |
 | `test_perfect_domains.sage` on `origin/main` baseline | 80 passed |
+
+Final code (single source orientation) rerun: `test_perfect_domains.sage` 80 passed in 50.45s; the combined isometry 145 + orthogonal group 32 + vector orbits 63 + isotropic nodes 9 run 249 passed in 665.84s. A temporary probe over the 80 cases accepted the pinned negative orientation in all 116 calls, so the corpus does not enter the forbidden-boundary retry.
 
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 

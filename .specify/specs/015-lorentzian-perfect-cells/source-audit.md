@@ -19,8 +19,8 @@ belongs to #31 and is excluded.
 | `LORENTZ_SearchInitialVector` bound growth (`+1` GAP, `*2` C++) | `lorentzian_perfect.h:413-429`; `Lorentzian.g:398-428` | `_search_initial_vectors` with `_next_integral_pairing_bound` and multiplier resume | present | isotropic mode needs multiple bounds; 40/40 isotropic cases |
 | `GetRationalIsotropyVectors` | `lorentzian_perfect.h:431-518`; `Lorentzian.g:721-728` | `_upper_bound` discriminant branch | present | perfect domains |
 | `GetUpperBound`: constant bound, raw doubling, isotropic bound, equality→none, cone exit check | `lorentzian_perfect.h:520-650`; `Lorentzian.g:730-840` | `_upper_bound` (`lorentzian_cells.py:6378-6437`) | present | perfect domains |
-| `LORENTZ_GetOneOutsideRay`: deterministic negative vector | `lorentzian_perfect.h:840-904`; `Lorentzian.g:1099-1135` | `_negative_direction_in_span` + `_source_some_negative_vector` (`:6475`, `:6566`) | present | perfect domains (deterministic path) |
-| `LORENTZ_GetOneOutsideRay`: forbidden-boundary random perturbation retry | `lorentzian_perfect.h:905-940`; `Lorentzian.g:1136-1139` | `_negative_direction_in_span` retry loop using `_source_random_matrix_perturbation` (`:5587`, `:6640-6660`) | present (commit `b3a38bf5`) | source branch previously raised instead of retrying; deterministic path covered by the 80 cases, retry branch audited against source |
+| `LORENTZ_GetOneOutsideRay`: deterministic negative vector | `lorentzian_perfect.h:840-904`; `Lorentzian.g:1099-1135` | `_negative_direction_in_span` + `_source_some_negative_vector` (`:6475`, `:6566`) | present | perfect domains: the pinned negative-vector orientation is accepted in 116/116 calls over the 80 frozen cases |
+| `LORENTZ_GetOneOutsideRay`: forbidden-boundary random perturbation retry | `lorentzian_perfect.h:905-940`; `Lorentzian.g:1136-1139` | `_negative_direction_in_span` retry loop using `_source_random_matrix_perturbation` (`:5587`, `:6600-6615`) | present (`b3a38bf5`; source-orientation fix in the delivery commit) | trigger is the source's exact rejection `constant_bound == isotropic_bound`; the frozen corpus's 116 pinned directions all pass the deterministic check, so these inputs do not enter the retry. The earlier non-source `±` orientation fallback was removed so the source's rejection/perturbation is the only path. |
 | `LORENTZ_Kernel_Flipping` scheme 1: eNorm≤0 / MaxScal≤0 → upper | `lorentzian_perfect.h:735-760` | `_kernel_flipping` (`:6675-6705`) | present | perfect domains |
 | scheme 1: equal set → lower; subset of critical → EXIT 1; proper subset → error; else break | `lorentzian_perfect.h:764-800` | `_kernel_flipping` set comparisons (`:6706-6725`); GAP `IsSubset(A,B)` = B⊆A honoured | present | perfect domains; `Result_Enumeration_0` exercises both exits |
 | scheme 2: `ListTotal[0]`, affine shift, EXIT 2 when `CritSet∪{v}⊆ListTotal` | `lorentzian_perfect.h:800-838`; `Lorentzian.g:944-968` | `_kernel_flipping` second loop (`:6726-6745`) | present | perfect domains |
@@ -36,9 +36,12 @@ belongs to #31 and is excluded.
 ## Coverage conclusion
 
 Every pinned perfect-cell / orbit-traversal dispatch branch listed above has a production
-route. The one source branch that was absent — `LORENTZ_GetOneOutsideRay` retry after both
-orientations hit a forbidden isotropic boundary — is restored by `b3a38bf5` and follows the
-pinned `GetRandomMatrixPerturbation`/`GetUpperBound` loop. No edgewalk branch is claimed here.
+route. The one source branch that was absent — `LORENTZ_GetOneOutsideRay` retry after the
+deterministic negative orientation is rejected at a forbidden isotropic boundary — is restored
+and follows the pinned `GetRandomMatrixPerturbation`/`GetUpperBound` loop. The port no longer
+tries the negated ray: that fallback is not in the source and could accept the boundary value
+the source rejects. Over the 80 frozen cases the pinned orientation is accepted 116/116 times,
+so the retry is present but not entered by this corpus. No edgewalk branch is claimed here.
 
 Uncovered-by-design surface: exhaustive long-tail corpora (8,821 isotropic existence forms,
 full rank≥5 perfect domains) are frozen long-tail evidence, not the #15 milestone gate. The

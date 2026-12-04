@@ -5,12 +5,12 @@
 - [x] T001 Read the full work package and current issue #15 acceptance record. Evidence: work package read in full at intake; `request.md`.
 - [x] T002 Establish starting revision and branch identity (`itree/15` = `d2fafa18`). Evidence: `git rev-parse HEAD`, `git status --short`, `git branch`.
 - [x] T003 Map pinned source branches to current production routes using a fresh read-only audit. Output: `.specify/specs/015-lorentzian-perfect-cells/source-audit.md` with source symbol/branch/locator, port locator, status, and smallest accepted witness.
-- [x] T004 Select the first confirmed missing/incorrect branch and one smallest independently justified witness. Evidence: `LORENTZ_GetOneOutsideRay` forbidden-boundary retry (`lorentzian_perfect.h:905-940`) was the one absent source branch; ported in `b3a38bf5`. #31 edgewalk branches excluded.
+- [x] T004 Select the first confirmed missing/incorrect branch and one smallest independently justified witness. Evidence: `LORENTZ_GetOneOutsideRay` forbidden-boundary retry (`lorentzian_perfect.h:905-940`) was the one absent source branch; ported in `b3a38bf5`. The existing negated-ray fallback is not in the source and was removed so the source's rejection/perturbation is the only path. #31 edgewalk branches excluded.
 
 ## Phase 2: Source-faithful implementation
 
-- [x] T005 Implement the complete required branch/operation at its owning port module (`src/sage_indefinite_port/indefinite/lorentzian_cells.py` or direct helper at its owner). Evidence: `_negative_direction_in_span` retries with `_source_random_matrix_perturbation` exactly as the pinned `GetOneOutsideRay`.
-- [x] T006 Preserve enum order, termination, certificates, exact witnesses and public interfaces; verify diff contains no raw-matrix bypass, bounded heuristic, forged stub or weakened exception. Evidence: retry reuses the pinned perturbation primitive and `GetUpperBound`; no new bound or ordering; fixed seed.
+- [x] T005 Implement the complete required branch/operation at its owning port module (`src/sage_indefinite_port/indefinite/lorentzian_cells.py` or direct helper at its owner). Evidence: `_negative_direction_in_span` uses the source's single deterministic negative orientation and retries with `_source_random_matrix_perturbation` exactly as the pinned `GetOneOutsideRay`.
+- [x] T006 Preserve enum order, termination, certificates, exact witnesses and public interfaces; verify diff contains no raw-matrix bypass, bounded heuristic, forged stub or weakened exception. Evidence: retry reuses the pinned perturbation primitive and `GetUpperBound`; no new bound or ordering; fixed seed; the non-source `±` ray fallback was removed rather than layered under the retry.
 - [x] T007 Verify the focused mathematical node with `just test-node '<exact node>'` in the Sage runtime and record exact selector, exit status and output. Evidence: both #15 modes at `Result_Enumeration_0` pass; see run log commands below.
 - [x] T008 Re-run only nodes for genuinely distinct mathematical branches touched by the change (not full modules/CI families). Evidence: perfect domains 80/80, Lorentzian isometry 145/145, orthogonal group 32/32, vector orbits 63/63, named isotropic orbit nodes 7/7.
 
@@ -42,6 +42,14 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | `tests/acceptance/test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits` | 1 passed |
 | `tests/acceptance/test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits` | 2 passed |
 | `tests/acceptance/test_perfect_domains.sage` on `origin/main` (baseline) | 80 passed |
+| Final code (single source orientation): `test_perfect_domains.sage` | 80 passed in 50.45s |
+| Final code: isometry 145 + orthogonal group 32 + vector orbits 63 + isotropic nodes 9 | 249 passed in 665.84s |
+
+The per-selector rows were recorded before the orientation fix; the final two rows rerun every
+distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
+cases showed the pinned negative orientation is accepted in all 116 calls, so the corpus does not
+enter the source's forbidden-boundary retry; the retry is the only remaining path for that source
+condition.
 
 Stabilizer fixture (`lorentzian_stabilizers_cases.json`, 3 datasets): the port's `O(L)`
 generators and each recorded upstream generator set generate the same finite discriminant

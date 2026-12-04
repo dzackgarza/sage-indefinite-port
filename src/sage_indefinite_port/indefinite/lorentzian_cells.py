@@ -6595,10 +6595,13 @@ def _negative_direction_in_span(
 
     negative_row = vector(SageQQ, _source_some_negative_vector(restricted))
     direction = negative_row * spanning_rows
-    for oriented in (direction, -direction):
-        accepted = admissible(oriented)
-        if accepted is not None:
-            return accepted
+    # Lorentzian.g:1099-1139 and lorentzian_perfect.h:840-923 use exactly this
+    # deterministic negative vector. Do not also try its negation: the source
+    # treats a rejection of the produced orientation as the forbidden
+    # isotropic boundary and perturbs the span instead of flipping the ray.
+    accepted = admissible(direction)
+    if accepted is not None:
+        return accepted
     # Lorentzian.g:1136-1139 and lorentzian_perfect.h:866-923: retry with a
     # random integral perturbation of the span until GetUpperBound succeeds.
     dimension = int(restricted.nrows())
