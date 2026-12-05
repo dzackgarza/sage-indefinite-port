@@ -43,6 +43,14 @@ tries the negated ray: that fallback is not in the source and could accept the b
 the source rejects. Over the 80 frozen cases the pinned orientation is accepted 116/116 times,
 so the retry is present but not entered by this corpus. No edgewalk branch is claimed here.
 
+The GAP-only helper `LORENTZ_GetDeterminingVectFamily` (Lorentzian.g:441-491) has no
+caller anywhere in the pinned sources, so it is unreachable dispatch surface rather than a
+missing branch; the stabilizer route taken by the port corresponds to the reachable
+`LORENTZ_ComputeStabilizer` (Lorentzian.g:513-540, `lorentzian_perfect.h:1190-1220`).
+The source-set comparison in `_kernel_flipping` was rechecked against GAP's argument order:
+`IsSubset(A, B)` is true exactly when `B` is contained in `A`, and the port's
+`critical_rows.issubset(total_rows)` reproduces `IsSubset(ListTotal, CritSet)`.
+
 Rank-two branch evidence (2026-12-04, `c518b6a3`): the three research#408 forms `U`,
 `[[2,1],[1,0]]` and `[[2,0],[0,-2]]` each return one quotient cell and zero adjacencies in
 both modes, with `is_complete()` true and no unpaired facets; `binary_split_primitive_vector_classes(U, 0)`
