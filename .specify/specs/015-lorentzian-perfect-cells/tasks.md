@@ -69,6 +69,10 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-05 continuation re-run at `b4a50ef5`: `tests/acceptance/test_vector_orbits.sage` | 63 passed in 265.11s |
 | 2026-12-05 continuation retry probe at `b4a50ef5`: constructed `GetOneOutsideRay` boundary witness at `GENERATOR_SEED=0` and `20261204` | deterministic ray `(0,0,0,1)` rejected (bound `None`); retry returns `(0,0,0,-1)`, norm `-1`, bound `1` for both seeds |
 | 2026-12-05 continuation re-run at `b4a50ef5`: four isotropic-orbit selectors | 9 passed in 553.21s |
+| 2026-12-05 re-run after merging `origin/main` (head `a711009f`): `tests/acceptance/test_perfect_domains.sage` | 80 passed in 67.42s |
+| 2026-12-05 re-run at `a711009f`: `test_lorentzian_pairs_are_isometric` 145 + `test_orthogonal_group.sage` 32 | 177 passed in 80.33s |
+| 2026-12-05 re-run at `a711009f`: `tests/acceptance/test_vector_orbits.sage` | 63 passed in 251.18s |
+| 2026-12-05 re-run at `a711009f`: four isotropic-orbit selectors | 9 passed in 556.66s |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
