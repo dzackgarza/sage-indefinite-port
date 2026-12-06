@@ -60,3 +60,36 @@ Temporary diagnostic probe; no frozen test or fixture changed.
 Uncovered-by-design surface: exhaustive long-tail corpora (8,821 isotropic existence forms,
 full rank≥5 perfect domains) are frozen long-tail evidence, not the #15 milestone gate. The
 #15 corpus itself (40 forms × 2 modes = 80 nodes) is run in full.
+
+## Independent line-by-line re-verification (2026-12-06)
+
+Re-read against the pinned source at `f24e326a` (no production change; these are the routines
+that the branch map asserts, checked clause by clause rather than by their witnesses alone):
+
+- `GetUpperBound` (`lorentzian_perfect.h:520-650`) vs `_upper_bound` (`lorentzian_cells.py:6378`):
+  the `eCstDir > 0` constant bound and its nonpositive guard, the raw doubling from `iShift = 1`
+  by `2` on the affine quadratic `f(s) = A + 2Bs + Cs²`, the isotropic bound from the restricted
+  `2×2` Gram `basis * gram * basisᵀ` with `GetRationalIsotropyVectors` roots
+  (`(-b ± sqrt(b²-ac))/c`; the `c = 0` branch is unreachable because `C < 0` is enforced), the
+  `constant == isotropic → none` return, and `min(bounds)`. The port's unconditional
+  `f(upper) ≤ 0` check corresponds to the source's `SANITY_CHECK_LORENTZIAN_PERFECT` cone test, so
+  it can only reject an input the checked source rejects. Matches.
+- `LORENTZ_GetOnePerfect` (`lorentzian_perfect.h:969-1063`; `Lorentzian.g:1169-1199`) vs
+  `initial_cell`: central short positive vector, `SearchInitialVector`,
+  `eNSPbas = (-eScal, CentralVect·LorMat)`, then the **rank-general** loop
+  `rank(CritSet) < n` over `NullspaceMat(TransposedMat(EXT))`, per-row
+  `RemoveFraction(x{[2..n+1]} * Inverse(LorMat))`, `GetOneOutsideRay`, `Kernel_Flipping`, and
+  `RemoveFraction` of the returned normal. There is no rank cap in the port; the frozen 80-case
+  corpus happens to be rank ≤ 4, which is a corpus limit, not an implementation limit.
+- `LORENTZ_DoFlipping` (`lorentzian_perfect.h:1064-1175`; `Lorentzian.g:1204-1234`) vs
+  `flip_across`: the first non-incident index `eVert`, the facet nullspace, the `NSP[1]·ListIso[eVert]`
+  sign choice (port: dot with the same outside vector, then `RemoveFraction([0, ±direction])`),
+  the `eVectB·ListIso[eVert] > 0` base-normal orientation, and GAP `Set(ListIso{eInc})` as a
+  duplicate-free lexicographic order (order matters because `CritSet[0]` supplies `MaxScal`).
+  Replacing dependent incident rows by an independent subfamily before `NullspaceMat` is
+  sign-safe: the nullspace is one-dimensional, and its direction is normalized and sign-fixed
+  afterwards, so the resulting `eNSPdir` is the source vector up to the sign the source itself
+  fixes. Matches.
+- `LORENTZ_Kernel_Flipping` scheme 1 / EXIT 1 / proper-subset error / scheme 2 / EXIT 2: see the
+  scheme-2 row above; GAP's reversed `IsSubset(A,B) ⟺ B ⊆ A` was executed in the pinned image.
+
