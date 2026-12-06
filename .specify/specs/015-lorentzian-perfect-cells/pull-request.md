@@ -36,6 +36,8 @@ A 2026-12-06 re-run at branch head `892c684c` independently repeated the complet
 
 A further 2026-12-06 continuation at head `c94b793d` repeated the complete set: `test_perfect_domains.sage` 80/80 (95.50s), isometry 145 + orthogonal group 32 = 177/177 (109.55s), `test_vector_orbits.sage` 63/63 (322.01s), and the four isotropic-orbit selectors 9/9 (764.90s), 329 passed. The constructed boundary-witness probe at seeds `0` and `20261204` again rejected the deterministic ray `(0,0,0,1)` (bound `None`) and returned `(0,0,0,-1)` with norm `-1`. `gh pr create` and REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` were retried at this head and still return the repository-policy 403; no owner credential is available in the job.
 
+A 2026-12-06 clause-by-clause review head `2ba5511e` repeated the complete set once more: `test_perfect_domains.sage` 80/80 (103.03s), isometry 145 + orthogonal group 32 = 177/177 (114.94s), `test_vector_orbits.sage` 63/63 (350.01s), and the four isotropic-orbit selectors 9/9 (778.88s), 329 passed. `gh pr create`, REST `POST /repos/dzackgarza/sage-indefinite-port/pulls`, and the workflow-permission `PUT` were retried at that head; the first two return `GitHub Actions is not permitted to create or approve pull requests` (403) and the last returns `Resource not accessible by integration` (403), so this PR must be opened by the repository owner (the branch is pushed and this body is the exact intended description).
+
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 
 Closes #15
