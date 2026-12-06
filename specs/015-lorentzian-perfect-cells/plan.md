@@ -1,0 +1,7 @@
+# Implementation plan: Source-complete Lorentzian perfect cells and orbit traversal
+
+Authority: [#15](https://github.com/dzackgarza/sage-indefinite-port/issues/15), source revision `25aed9c13a0b643afc30032608ad14087a739385`, issue updated 2026-12-06T11:28:58Z. The original issue retains its complete acceptance.
+
+Use references/source-to-sage-translation-map.md §12, the actual pinned DataPerfectLorentzianFunc source seam, references/port-design.md, and src/sage_indefinite_port/indefinite/lorentzian_cells.py and facet_certificates.py. Read the pinned LORENTZ_FindPositiveVectorsKernel, GetUpperBound, LORENTZ_Kernel_Flipping, LORENTZ_GetOnePerfect, LORENTZ_DoFlipping, LORENTZ_ComputeStabilizer, LORENTZ_TestEquivalence, LORENTZ_ExtractGeneratorsFromObjList and LORENTZ_GetOrbitRepresentative_Kernel routines.
+
+Port missing source branches at the actual mathematical owner. Reuse existing preamble configuration stabilizer, transporter, exact enumeration and group operations; preserve the source cone-component convention, and distinguish component-preserving group, full O(L) and determinant/spinor kernels. Keep original marking hypotheses and exact integral witnesses. Use actual frozen oracle manifest and focused named specimens for development; the unchanged complete acceptance is final certification. Reuse exact previously accepted source branches and respect earlier real functional prerequisites and separate #31 scope.
