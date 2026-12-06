@@ -40,6 +40,8 @@ A 2026-12-06 final-head re-run at the exact delivery head `8b4e0461` passed the 
 
 A 2026-12-06 clause-by-clause review head `2ba5511e` repeated the complete set once more: `test_perfect_domains.sage` 80/80 (103.03s), isometry 145 + orthogonal group 32 = 177/177 (114.94s), `test_vector_orbits.sage` 63/63 (350.01s), and the four isotropic-orbit selectors 9/9 (778.88s), 329 passed. `gh pr create`, REST `POST /repos/dzackgarza/sage-indefinite-port/pulls`, and the workflow-permission `PUT` were retried at that head; the first two return `GitHub Actions is not permitted to create or approve pull requests` (403) and the last returns `Resource not accessible by integration` (403), so this PR must be opened by the repository owner (the branch is pushed and this body is the exact intended description).
 
+A 2026-12-06 continuation re-run at branch head `6ec751bf` (after merging `origin/main` `c1f59405`; source unchanged at `e2225faa`) repeated the complete set: `test_perfect_domains.sage` 80/80 (96.80s) and the remaining 249 selectors in 1222.70s (145 + 32 + 63 + 9), 329 passed. Direct public-consumer witnesses at the same head matched the fixture for ranks 5 and 6: `Result_Enumeration_24` total/isotropic 1/2, `Result_Enumeration_33` 18/15, and `Result_Enumeration_39` 12/12. No frozen test or fixture was changed.
+
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 
 Closes #15

@@ -103,6 +103,9 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-06 continuation at `b410f6e1`: `tests/acceptance/test_perfect_domains.sage` | 80 passed in 67.83s |
 | 2026-12-06 continuation at `b410f6e1`: `test_lorentzian_pairs_are_isometric` + `test_orthogonal_group.sage` + `test_vector_orbits.sage` + four isotropic selectors | 249 passed in 913.43s (145 + 32 + 63 + 9); 329 total with the perfect-domain run |
 | 2026-12-06 final-head re-run at `8b4e0461` (exact delivery head): `test_perfect_domains.sage` + 145 isometry pairs + `test_orthogonal_group.sage` + `test_vector_orbits.sage` + four isotropic selectors | 329 passed in 959.76s |
+| 2026-12-06 continuation re-run at `6ec751bf` (merges `origin/main` `c1f59405`; source unchanged at `e2225faa`): `tests/acceptance/test_perfect_domains.sage` | 80 passed in 96.80s |
+| 2026-12-06 continuation re-run at `6ec751bf`: `test_lorentzian_pairs_are_isometric` 145 + `test_orthogonal_group.sage` 32 + `test_vector_orbits.sage` 63 + four isotropic selectors 9 | 249 passed in 1222.70s; 329 total |
+| 2026-12-06 direct public-consumer witnesses at `6ec751bf`: `Result_Enumeration_24` rank 5, `Result_Enumeration_33` rank 6, `Result_Enumeration_39` rank 6 | total/isotropic counts 1/2, 18/15, 12/12 all match the frozen fixture |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
