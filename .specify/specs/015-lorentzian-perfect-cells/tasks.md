@@ -110,6 +110,8 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-06 continuation at `9f7cf777`: `test_lorentzian_pairs_are_isometric` 145 + `test_orthogonal_group.sage` 32 + `test_vector_orbits.sage` 63 + four isotropic selectors 9 | 249 passed in 1003.93s; 329 total |
 | 2026-12-06 continuation at `9f7cf777`: `tests/acceptance/test_vector_stabilizers.sage` (OSCAR pointed-automorphism order + Brandhorst–Gonzalez-Alonso E10 stabilizer indices 0,2,4,6,8,10) | 7 passed in 26.41s |
 | 2026-12-06 continuation at `9f7cf777`: `tests/acceptance/test_centralizers.sage` (OSCAR centralizer discriminant images; consumes the integral `O(L)` route) | 5 passed in 8.32s |
+| 2026-12-06 public consumer at `9f7cf777` (`sage_extensions` `L.lorentzian_reduction_complex()` → `perfect_domain_traversal`): `Result_Enumeration_1` rank 3 | 2 cells = fixture total 2; `is_complete()` True; 0.83s |
+| 2026-12-06 public consumer at `9f7cf777`: `Result_Enumeration_33` rank 6 | 18 cells = fixture total 18; `is_complete()` True; 6.81s |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
