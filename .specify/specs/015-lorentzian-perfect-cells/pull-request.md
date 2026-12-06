@@ -34,6 +34,8 @@ Current head `2d1f3fc5` rerun on 2026-12-04: the two `Result_Enumeration_0` mode
 
 A 2026-12-06 re-run at branch head `892c684c` independently repeated the complete #15 consumer set: `test_perfect_domains.sage` 80/80 (69.56s), the 145 Lorentzian isometry pairs plus `test_orthogonal_group.sage` 32 = 177/177 (82.30s), `test_vector_orbits.sage` 63/63 (257.76s), and the four isotropic-orbit selectors 9/9 (572.80s), 329 passed total. A re-run of the constructed boundary-witness probe at production seed `GENERATOR_SEED=0` again entered the `GetRandomMatrixPerturbation` retry and returned `(0,0,0,-1)` (norm `-1`) after 5 negative-vector calls, with seed `20261204` returning the same ray after 3. No frozen test or fixture was changed.
 
+A further 2026-12-06 continuation at head `c94b793d` repeated the complete set: `test_perfect_domains.sage` 80/80 (95.50s), isometry 145 + orthogonal group 32 = 177/177 (109.55s), `test_vector_orbits.sage` 63/63 (322.01s), and the four isotropic-orbit selectors 9/9 (764.90s), 329 passed. The constructed boundary-witness probe at seeds `0` and `20261204` again rejected the deterministic ray `(0,0,0,1)` (bound `None`) and returned `(0,0,0,-1)` with norm `-1`. `gh pr create` and REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` were retried at this head and still return the repository-policy 403; no owner credential is available in the job.
+
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 
 Closes #15
