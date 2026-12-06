@@ -102,6 +102,7 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-06 merge of `origin/main` (`25aed9c1`, AGENTS.md only) at `b1332296`: `Result_Enumeration_0` total + isotropic | 2 passed in 1.51s; branch 0 commits behind `origin/main` |
 | 2026-12-06 continuation at `b410f6e1`: `tests/acceptance/test_perfect_domains.sage` | 80 passed in 67.83s |
 | 2026-12-06 continuation at `b410f6e1`: `test_lorentzian_pairs_are_isometric` + `test_orthogonal_group.sage` + `test_vector_orbits.sage` + four isotropic selectors | 249 passed in 913.43s (145 + 32 + 63 + 9); 329 total with the perfect-domain run |
+| 2026-12-06 final-head re-run at `8b4e0461` (exact delivery head): `test_perfect_domains.sage` + 145 isometry pairs + `test_orthogonal_group.sage` + `test_vector_orbits.sage` + four isotropic selectors | 329 passed in 959.76s |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
