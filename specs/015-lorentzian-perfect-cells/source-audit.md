@@ -80,7 +80,8 @@ that the branch map asserts, checked clause by clause rather than by their witne
   `rank(CritSet) < n` over `NullspaceMat(TransposedMat(EXT))`, per-row
   `RemoveFraction(x{[2..n+1]} * Inverse(LorMat))`, `GetOneOutsideRay`, `Kernel_Flipping`, and
   `RemoveFraction` of the returned normal. There is no rank cap in the port; the frozen 80-case
-  corpus happens to be rank ≤ 4, which is a corpus limit, not an implementation limit.
+  corpus has ranks 3 through 6 (ten forms each), so the general rank loop is exercised beyond the
+  minimal cases, and higher ranks remain an implementation-general path rather than a cap.
 - `LORENTZ_DoFlipping` (`lorentzian_perfect.h:1064-1175`; `Lorentzian.g:1204-1234`) vs
   `flip_across`: the first non-incident index `eVert`, the facet nullspace, the `NSP[1]·ListIso[eVert]`
   sign choice (port: dot with the same outside vector, then `RemoveFraction([0, ±direction])`),
