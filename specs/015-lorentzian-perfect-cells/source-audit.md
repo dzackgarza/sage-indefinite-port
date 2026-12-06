@@ -1,0 +1,95 @@
+# Source audit — #15 Lorentzian perfect-cell / orbit traversal
+
+Read-only audit at branch `itree/15` (base `origin/main` = `123d8bb5`).
+Source authority: `references/vendor/polyhedral_common@1592b246/src_lorentzian/lorentzian_perfect.h`
+and its GAP counterpart `references/vendor/Indefinite.jl@374a5ebb/indef/lib/Lorentzian.g`.
+Port module: `src/sage_indefinite_port/indefinite/lorentzian_cells.py`.
+
+All statuses below are production routes (not test-only helpers). Witnesses are
+unchanged frozen acceptance nodes or the source-recorded stabilizer fixture. Edgewalk
+belongs to #31 and is excluded.
+
+| Source symbol / branch | Source locator | Port route | Status | Smallest witness |
+|---|---|---|---|---|
+| `LORENTZ_FindPositiveVectorsKernel`: `OnlyShortest=true` first nonempty shell | `lorentzian_perfect.h:107-390`; `Lorentzian.g:315-393` | `_PositiveVectorEnumerator.vectors` / `vectors_at_multiplier`; `_first_positive_shell` (`lorentzian_cells.py:5974-6317`) | present | `test_perfect_domains.sage::test_perfect_domain_orbit_counts_match_polyhedral_common[Result_Enumeration_0]`; isotropic mode `…::test_isotropic_mode_counts_match_polyhedral_common[Result_Enumeration_0]` |
+| `LORENTZ_FindPositiveVectorsKernel`: `OnlyShortest=false` full ball through `MaxScal` | same | `_find_positive_vectors(..., only_shortest=False)`; `_PositiveVectorEnumerator.vectors` | present | exercised by the GAP `SearchInitialVectorOpt(..., false)` route; `_search_initial_vectors` docstring proves it equals first-shell selection |
+| total vs isotropic CVP branch (`at_most_dist_vectors` / `fixed_dist_vectors`) | `lorentzian_perfect.h:333-340` | `vectors_at_multiplier` selects `_bounded_distance_dual_lll_solutions` vs `_fixed_distance_dual_lll_solutions` | present | both perfect-domain modes over 40 forms (80/80) |
+| `MaxScal` pairing bound / `eVal` increment / break | `lorentzian_perfect.h:356-390` | `max_multiplier` + `vectors` loop; `_integral_direction_pairing_bound` | present | both modes |
+| `LORENTZ_FindPositiveVectors` (`RemoveFractionVectorPlusCoeff`) | `lorentzian_perfect.h:397-410`; `Lorentzian.g:293-311` | `_PositiveVectorEnumerator.__init__` via `_primitive_integral_direction` | present | both modes |
+| `LORENTZ_SearchInitialVector` bound growth (`+1` GAP, `*2` C++) | `lorentzian_perfect.h:413-429`; `Lorentzian.g:398-428` | `_search_initial_vectors` with `_next_integral_pairing_bound` and multiplier resume | present | isotropic mode needs multiple bounds; 40/40 isotropic cases |
+| `GetRationalIsotropyVectors` | `lorentzian_perfect.h:431-518`; `Lorentzian.g:721-728` | `_upper_bound` discriminant branch | present | perfect domains |
+| `GetUpperBound`: constant bound, raw doubling, isotropic bound, equality→none, cone exit check | `lorentzian_perfect.h:520-650`; `Lorentzian.g:730-840` | `_upper_bound` (`lorentzian_cells.py:6378-6437`) | present | perfect domains |
+| `LORENTZ_GetOneOutsideRay`: deterministic negative vector | `lorentzian_perfect.h:840-904`; `Lorentzian.g:1099-1135` | `_negative_direction_in_span` + `_source_some_negative_vector` (`:6475`, `:6566`) | present | perfect domains: the pinned negative-vector orientation is accepted in 116/116 calls over the 80 frozen cases |
+| `LORENTZ_GetOneOutsideRay`: forbidden-boundary random perturbation retry | `lorentzian_perfect.h:905-940`; `Lorentzian.g:1136-1139` | `_negative_direction_in_span` retry loop using `_source_random_matrix_perturbation` (`:5587`, `:6600-6615`) | present and exercised (`b3a38bf5`; source-orientation fix in `e2225faa`) | Constructed rank-4 witness: `G = diag(1,1,1,-1)`, `S = [[0,0,0,1],[0,0,1,0]]`, `critical = ((1,0,0,1),)`, `base_normal = (-1,1,0,0,0)`. The deterministic ray `(0,0,0,1)` has affine-constant bound = isotropic bound = 1, so `_upper_bound` returns `None`; the retry performs 2 perturbations and returns `(0,0,0,-1)` with admissible bound 1. Temporary diagnostic probe, rerun 2026-12-05 at production seed `GENERATOR_SEED=0` and at `20261204`, both returning `(0,0,0,-1)`; not a committed test. The frozen corpus's 116 pinned directions are all accepted, so these inputs do not enter the retry. |
+| `LORENTZ_Kernel_Flipping` scheme 1: eNorm≤0 / MaxScal≤0 → upper | `lorentzian_perfect.h:735-760` | `_kernel_flipping` (`:6675-6705`) | present | perfect domains |
+| scheme 1: equal set → lower; subset of critical → EXIT 1; proper subset → error; else break | `lorentzian_perfect.h:764-800` | `_kernel_flipping` set comparisons (`:6706-6725`); GAP `IsSubset(A,B)` = B⊆A honoured | present | perfect domains; `Result_Enumeration_0` exercises both exits |
+| scheme 2: `ListTotal[0]`, affine shift, EXIT 2 when `CritSet∪{v}⊆ListTotal` | `lorentzian_perfect.h:800-838`; `Lorentzian.g:944-968` | `_kernel_flipping` second loop (`:6726-6745`) | present, follows the GAP authority | perfect domains. The two pinned sources disagree in the exit test: GAP 959-961 tests `IsSubset(Set(ListTotal), Set(ListIsoTest))` with `ListIsoTest = CritSet ∪ {eVect}`, i.e. `CritSet ∪ {v} ⊆ ListTotal`, while the C++ 828 tests only `IsSubset(ListTotal, CritSet)` (= `CritSet ⊆ ListTotal`). The port uses the GAP form, which additionally requires the shifted vector to lie in the new shell. GAP's reversed argument order (`IsSubset(A,B) ⟺ B ⊆ A`) was verified in the running Sage image: `IsSubset([1],[1,2]) = false`, `IsSubset([1,2],[1]) = true`, so scheme 1's EXIT 1 (`CritSet ⊆ ListTotal`) and the proper-subset error check (`ListTotal ⊂ CritSet`) map exactly as written |
+| `LORENTZ_GetOnePerfect`: rank loop, full-expanded nullspace, outside ray, flip, normal normalization | `lorentzian_perfect.h:969-1063`; `Lorentzian.g:1090-1240` | `LorentzianPerfectLocalBackend.initial_cell` (`:1312-1346`) | present | perfect domains total/isotropic |
+| `LORENTZ_DoFlipping`: facet nullspace, sign choices, critical set as a GAP `Set`, kernel flipping | `lorentzian_perfect.h:1064-1175`; `Lorentzian.g:1221-1232` | `LorentzianPerfectLocalBackend.flip_across` (`:2119-2166`) | present | perfect domains; rank-2 boundary branch returns `None` as the source's non-interior boundary. The cached `cell.affine_nullspace_row` is the unique affine supporting functional of the cell's whole configuration (certified to annihilate it), i.e. the same one-dimensional `NullspaceMat(EXT)` the source recomputes, cached rather than a substitute; the facet direction is still computed from the facet's own nullspace |
+| `LORENTZ_TestEquivalence` / `LORENTZ_TestEquivalenceMatrices*` | `lorentzian_perfect.h:1176-1189`, `1887-2095` | `lorentzian_isometry` (`:480`), `LorentzianPerfectComplex.isometry_to` (`:3245`) | present | `test_isometry.sage::test_lorentzian_pairs_are_isometric` 145/145 |
+| `LORENTZ_ComputeStabilizer` (finite configuration automorphisms + vertex permutations) | `lorentzian_perfect.h:1190-1220`; `Lorentzian.g:1239-1371` | `cell_stabilizer` (`:1585`), `cell_stabilizer_permutations` (`:1602`), `facet_orbits` (`:2080`) | present | `test_orthogonal_group.sage` 32/32; stabilizer fixture probe: all 3 recorded generator sets and port `O(L)` generators share the same finite discriminant image |
+| `DataPerfectLorentzianFunc`: `f_init`, `f_hash`, `f_repr`, `f_adj`, `f_adji_obj`, `EnumerateAndStore_Serial` | `lorentzian_perfect.h:1300-1500` | `perfect_domain_traversal` (`:3424`), `LorentzianPerfectComplex._expand_traversal_once` (`:3175`), `_perfect_form_hash_key` (`:3346`) | present | perfect domains (traversal completes all quotient cells). `f_hash`'s role is a bucket filter only: every bucket candidate is certified by `cell_transporter` before quotient identification (`:3218-3232`, `:3284-3296`), so the large-configuration key's omitted off-diagonal histogram cannot merge inequivalent cells; exact equivalence remains the `LORENTZ_TestEquivalence` route |
+| `LORENTZ_ExtractGeneratorsFromObjList` + `LORENTZ_GetGeneratorsAutom*` | `lorentzian_perfect.h:1503-1620` | `component_preserving_generators` (`:3293`), `full_orthogonal_group_generators` (`:3322`), `lorentzian_orthogonal_group_generators` (`:462`) | present | `test_orthogonal_group.sage` 32/32; `test_vector_orbits.sage` 63/63 |
+| `LORENTZ_GetOrbitRepresentative`: dim 1 error, dim 2 `TwoDimIsotropic_OrbitRepresentative`, general kernel | `lorentzian_perfect.h:1625-1886`, `1839-1886` | `MarkedCellOrbitAlgorithm` (`:3901`), `global_orbits` (`:4158`), `_timelike_global_orbits` (`:4216`), exact null-class certificates (`:4000`) | present | `test_isotropic_orbits.sage`: `test_i_2_10_isotropic_classes_are_one_odd_and_one_even` 2/2, `test_stabilizer_images_have_dutour_sikiric_hulek_indices` 4/4, `test_o_plus_n_has_two_line_and_two_plane_orbits` 1/1, `test_published_representatives_lie_in_distinct_o_plus_orbits` |
+| `LORENTZ_GetOrbitRepresentative` kernel mark graph: local orbits, side-pairing transport, connected components | `lorentzian_perfect.h:1663-1835` | `local_stabilizer_orbits` (`:3948`), `transport_marks` (`:3971`), `global_orbits` graph (`:4158-4215`) | present | same isotropic-orbit nodes |
+
+## Coverage conclusion
+
+Every pinned perfect-cell / orbit-traversal dispatch branch listed above has a production
+route. The one source branch that was absent — `LORENTZ_GetOneOutsideRay` retry after the
+deterministic negative orientation is rejected at a forbidden isotropic boundary — is restored
+and follows the pinned `GetRandomMatrixPerturbation`/`GetUpperBound` loop. The port no longer
+tries the negated ray: that fallback is not in the source and could accept the boundary value
+the source rejects. Over the 80 frozen cases the pinned orientation is accepted 116/116 times,
+so the retry is present but not entered by this corpus. No edgewalk branch is claimed here.
+
+The GAP-only helper `LORENTZ_GetDeterminingVectFamily` (Lorentzian.g:441-491) has no
+caller anywhere in the pinned sources, so it is unreachable dispatch surface rather than a
+missing branch; the stabilizer route taken by the port corresponds to the reachable
+`LORENTZ_ComputeStabilizer` (Lorentzian.g:513-540, `lorentzian_perfect.h:1190-1220`).
+The source-set comparison in `_kernel_flipping` was rechecked against GAP's argument order:
+`IsSubset(A, B)` is true exactly when `B` is contained in `A`, and the port's
+`critical_rows.issubset(total_rows)` reproduces `IsSubset(ListTotal, CritSet)`.
+
+Rank-two branch evidence (2026-12-04, `c518b6a3`): the three research#408 forms `U`,
+`[[2,1],[1,0]]` and `[[2,0],[0,-2]]` each return one quotient cell and zero adjacencies in
+both modes, with `is_complete()` true and no unpaired facets; `binary_split_primitive_vector_classes(U, 0)`
+returns one null orbit and `(U, 2)` one square-two orbit, matching `O(U) = {±I, ±swap}`.
+Temporary diagnostic probe; no frozen test or fixture changed.
+
+Uncovered-by-design surface: exhaustive long-tail corpora (8,821 isotropic existence forms,
+full rank≥5 perfect domains) are frozen long-tail evidence, not the #15 milestone gate. The
+#15 corpus itself (40 forms × 2 modes = 80 nodes) is run in full.
+
+## Independent line-by-line re-verification (2026-12-06)
+
+Re-read against the pinned source at `f24e326a` (no production change; these are the routines
+that the branch map asserts, checked clause by clause rather than by their witnesses alone):
+
+- `GetUpperBound` (`lorentzian_perfect.h:520-650`) vs `_upper_bound` (`lorentzian_cells.py:6378`):
+  the `eCstDir > 0` constant bound and its nonpositive guard, the raw doubling from `iShift = 1`
+  by `2` on the affine quadratic `f(s) = A + 2Bs + Cs²`, the isotropic bound from the restricted
+  `2×2` Gram `basis * gram * basisᵀ` with `GetRationalIsotropyVectors` roots
+  (`(-b ± sqrt(b²-ac))/c`; the `c = 0` branch is unreachable because `C < 0` is enforced), the
+  `constant == isotropic → none` return, and `min(bounds)`. The port's unconditional
+  `f(upper) ≤ 0` check corresponds to the source's `SANITY_CHECK_LORENTZIAN_PERFECT` cone test, so
+  it can only reject an input the checked source rejects. Matches.
+- `LORENTZ_GetOnePerfect` (`lorentzian_perfect.h:969-1063`; `Lorentzian.g:1169-1199`) vs
+  `initial_cell`: central short positive vector, `SearchInitialVector`,
+  `eNSPbas = (-eScal, CentralVect·LorMat)`, then the **rank-general** loop
+  `rank(CritSet) < n` over `NullspaceMat(TransposedMat(EXT))`, per-row
+  `RemoveFraction(x{[2..n+1]} * Inverse(LorMat))`, `GetOneOutsideRay`, `Kernel_Flipping`, and
+  `RemoveFraction` of the returned normal. There is no rank cap in the port; the frozen 80-case
+  corpus happens to be rank ≤ 4, which is a corpus limit, not an implementation limit.
+- `LORENTZ_DoFlipping` (`lorentzian_perfect.h:1064-1175`; `Lorentzian.g:1204-1234`) vs
+  `flip_across`: the first non-incident index `eVert`, the facet nullspace, the `NSP[1]·ListIso[eVert]`
+  sign choice (port: dot with the same outside vector, then `RemoveFraction([0, ±direction])`),
+  the `eVectB·ListIso[eVert] > 0` base-normal orientation, and GAP `Set(ListIso{eInc})` as a
+  duplicate-free lexicographic order (order matters because `CritSet[0]` supplies `MaxScal`).
+  Replacing dependent incident rows by an independent subfamily before `NullspaceMat` is
+  sign-safe: the nullspace is one-dimensional, and its direction is normalized and sign-fixed
+  afterwards, so the resulting `eNSPdir` is the source vector up to the sign the source itself
+  fixes. Matches.
+- `LORENTZ_Kernel_Flipping` scheme 1 / EXIT 1 / proper-subset error / scheme 2 / EXIT 2: see the
+  scheme-2 row above; GAP's reversed `IsSubset(A,B) ⟺ B ⊆ A` was executed in the pinned image.
+
