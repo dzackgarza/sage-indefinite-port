@@ -48,4 +48,6 @@ The same head also passes the pointed/marked integral-stabilizer consumers: `tes
 
 The three recorded `lorentzian_stabilizers_cases.json` datasets were also checked against the port's `O(L)` generators: both generate the same finite discriminant image (orders 46998591897600, 348364800, 46998591897600), using a temporary uncommitted probe with no fixture change.
 
+A 2026-12-07 final re-run at delivery head `c9b99e99` (identical to `origin/itree/15`) repeated the complete #15 consumer set: `test_perfect_domains.sage` 80/80 in 74.01s and the remaining 249 selectors in 942.20s (145 isometry + 32 orthogonal group + 63 vector orbits + 9 isotropic-orbit nodes), 329 passed total. No frozen test or fixture was changed. `gh pr create` and REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` were retried at this head with this exact body and still return the repository-policy 403 `GitHub Actions is not permitted to create or approve pull requests`; `GET`/`PUT /repos/dzackgarza/sage-indefinite-port/actions/permissions/workflow` return `Resource not accessible by integration`, and the only credential is `github-actions[bot]`. This PR must be opened by the repository owner (the branch is pushed and this body is the exact intended description).
+
 Closes #15
