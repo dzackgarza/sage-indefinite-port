@@ -135,6 +135,7 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-07 re-verification at source head `db4cc4be`: isometry 145 + orthogonal group 32 + vector orbits 63 + four isotropic selectors 9 | 249 passed in 873.04s (`EXIT=0`); 329 total |
 | 2026-12-07 re-verification at delivery head `c126a9be` (docs-only delta since `db4cc4be`): perfect domains + isometry 145 + orthogonal group 32 + vector orbits 63 + four isotropic selectors 9 | 329 passed in 998.09s (`EXIT=0`) |
 | 2026-12-07 rank-generality probe at the same source (`.tmp/`, not a committed test): `diag(1⁶,-1)` / `diag(1⁷,-1)`, both modes | rank 7: 2 quotient cells, complete, 174 integral `G`-preserving generators, 4.7 s; rank 8: 2 cells, complete, 770/773 generators, 28.5 s |
+| 2026-12-07 SIP-15-E01 re-verification at head `d6c484e8` (docs-only delta since `c126a9be`): `tests/acceptance/test_vector_orbits.sage` (63 nodes: 36 Enriques, 15 E10 representative degrees, 6 E10 counts incl. square 0, 1 I_{2,10} norm −1, 5 K3 norms) | 63 passed in 336.76s (`EXIT=0`) |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
