@@ -132,3 +132,20 @@ Conclusion: excluding the two unreferenced GAP functions, the generic Delaunay e
 work package excludes, the `IndefiniteForms.g`-only helpers, and the isotropic-extension family
 owned elsewhere, every symbol and branch of both pinned files maps to a production route.
 
+## Rank-generality probe (2026-12-07)
+
+The frozen corpus covers ranks 3–6, while `LORENTZ_GetOnePerfect`'s rank loop and the quotient
+traversal are rank-general. A temporary diagnostic probe in `.tmp/` (not a committed test) exercised
+the production entry points above that range on `diag(1^{n},-1)` and `diag(1^{n},-2)`:
+
+| Input | Initial cell | Complete traversal | `O(L)` generators |
+|---|---|---|---|
+| rank 7 `diag(1⁶,-1)`, total / isotropic | 13 / 12 vectors, augmented rank 7 | 2 cells, `is_complete()` true, 4.70 s / 4.71 s | 174, each integral and `G`-preserving |
+| rank 8 `diag(1⁷,-1)`, total / isotropic | 15 / 14 vectors, augmented rank 8 | 2 cells, `is_complete()` true, 28.51 s / 28.67 s | 770 / 773, each integral and `G`-preserving |
+| rank 7 / 8 `diag(1ⁿ,-2)`, both modes | 73 / 60 and 99 / 84 vectors, augmented rank 7 / 8 | not run (initial cell only) | — |
+
+The public traversal constructor rejects any unpaired interior facet, so "complete" here means every
+facet of every quotient representative is paired, not merely that the search stopped. Raw squares of
+an `(n,1)` presentation are nonpositive; the cell's normalized locus is the negated one, exactly as
+`LorentzianPerfectCell.__post_init__` enforces. No production source was changed for this probe.
+
