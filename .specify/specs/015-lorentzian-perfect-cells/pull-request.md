@@ -3,16 +3,16 @@
 Source-complete implementation and audit of the pinned Lorentzian perfect-cell and integral orbit-traversal algorithms (#15), exercised through the public Sage consumers.
 
 - Restores the one pinned dispatch branch that had no production route: `LORENTZ_GetOneOutsideRay` retries with `GetRandomMatrixPerturbation` when the deterministic negative orientation ends at a forbidden isotropic boundary (`lorentzian_perfect.h:840-925`; `Lorentzian.g:1099-1139`). The non-source negated-ray fallback is removed, so the source's rejection/perturbation loop is the only path.
-- Audits every `LORENTZ_*` and helper symbol in the two pinned files against a production route in `src/sage_indefinite_port/indefinite/lorentzian_cells.py`; the branch map and its frozen witnesses are in `specs/015-lorentzian-perfect-cells/source-audit.md`.
+- Audits every `LORENTZ_*` and helper symbol in the two pinned files against a production route in `src/sage_indefinite_port/indefinite/lorentzian_cells.py`; the branch map and its frozen witnesses are in `.specify/specs/015-lorentzian-perfect-cells/source-audit.md`.
 - Covers both total and isotropic modes, both `OnlyShortest` routes, the total/isotropic CVP branches, `MaxScal` growth, flip schemes 1 and 2 and both exits, facet/ridge completeness, exact integral cell equivalences, stabilizers and transporters, the quotient traversal, marked-cell isotropic orbits, and the ambient `O(L)` / component-preserving group assembly.
 - Exercises the rank-general paths beyond the frozen corpus range with a rank-7/rank-8 probe: initial cell, complete traversal, and integral form-preserving generators.
-- Separates FR-004's source-parity null-mark branch from the port's timelike nonzero-norm extension, attaches the unchanged public vector-orbit counts and representatives, and records the spacelike domain boundary (`NoLocalMarkTheoremError` is not a nonexistence answer; #18's public dispatch owns those classes). See `specs/015-lorentzian-perfect-cells/source-audit.md`.
+- Separates FR-004's source-parity null-mark branch from the port's timelike nonzero-norm extension, attaches the unchanged public vector-orbit counts and representatives, and records the spacelike domain boundary (`NoLocalMarkTheoremError` is not a nonexistence answer; #18's public dispatch owns those classes). See `.specify/specs/015-lorentzian-perfect-cells/source-audit.md`.
 
 No frozen test, fixture, or expected result is changed. Allcock edgewalk branches belong to #31 and published T9 consumers to #64; neither is claimed here.
 
 ## Verification
 
-Runtime: Sage in the research image, with `sage-extensions` at `a3e283bc7826d7126a27b924202731af3413607e`. Production source at `e2225faa`; the frozen tests and fixtures are unchanged from `main`.
+Runtime: Sage in the research image, with `sage-extensions` at `819ef8c8391f8e810d7b192f54143630d42255c3` (the CI `main` checkout). Production source at `e2225faa`; the frozen tests and fixtures are unchanged from `main`.
 
 | Frozen selector | Result |
 |---|---|
