@@ -31,7 +31,7 @@ belongs to #31 and is excluded.
 | `DataPerfectLorentzianFunc`: `f_init`, `f_hash`, `f_repr`, `f_adj`, `f_adji_obj`, `EnumerateAndStore_Serial` | `lorentzian_perfect.h:1300-1500` | `perfect_domain_traversal` (`:3424`), `LorentzianPerfectComplex._expand_traversal_once` (`:3175`), `_perfect_form_hash_key` (`:3346`) | present | perfect domains (traversal completes all quotient cells). `f_hash`'s role is a bucket filter only: every bucket candidate is certified by `cell_transporter` before quotient identification (`:3218-3232`, `:3284-3296`), so the large-configuration key's omitted off-diagonal histogram cannot merge inequivalent cells; exact equivalence remains the `LORENTZ_TestEquivalence` route |
 | `LORENTZ_ExtractGeneratorsFromObjList` + `LORENTZ_GetGeneratorsAutom*` | `lorentzian_perfect.h:1503-1620` | `component_preserving_generators` (`:3293`), `full_orthogonal_group_generators` (`:3322`), `lorentzian_orthogonal_group_generators` (`:462`) | present | `test_orthogonal_group.sage` 32/32; `test_vector_orbits.sage` 63/63 |
 | `LORENTZ_GetOrbitRepresentative`: dim 1 error, dim 2 `TwoDimIsotropic_OrbitRepresentative`, general kernel | `lorentzian_perfect.h:1625-1886`, `1839-1886` | `MarkedCellOrbitAlgorithm` (`:3901`), `global_orbits` (`:4158`), `_timelike_global_orbits` (`:4216`), exact null-class certificates (`:4000`) | present | `test_isotropic_orbits.sage`: `test_i_2_10_isotropic_classes_are_one_odd_and_one_even` 2/2, `test_stabilizer_images_have_dutour_sikiric_hulek_indices` 4/4, `test_o_plus_n_has_two_line_and_two_plane_orbits` 1/1, `test_published_representatives_lie_in_distinct_o_plus_orbits` |
-| `LORENTZ_GetOrbitRepresentative` kernel mark graph: local orbits, side-pairing transport, connected components | `lorentzian_perfect.h:1663-1835` | `local_stabilizer_orbits` (`:3948`), `transport_marks` (`:3971`), `global_orbits` graph (`:4158-4215`) | present | same isotropic-orbit nodes |
+| `LORENTZ_GetOrbitRepresentative_Kernel` (the `LORENTZ_GetOrbitRepresentative` kernel): local orbits, side-pairing transport, connected components | `lorentzian_perfect.h:1663-1835` | `local_stabilizer_orbits` (`:3948`), `transport_marks` (`:3971`), `global_orbits` graph (`:4158-4215`) | present | same isotropic-orbit nodes |
 
 ## Coverage conclusion
 
@@ -106,8 +106,14 @@ symbol defined in the two pinned files, by reading each definition and its call 
 |---|---|
 | `LORENTZ_GetEXT` (:964) | `MatrixFromVectorFamily(eRec.ListTotal)`, i.e. the plain configuration row matrix; the port equivalent is `LorentzianPerfectCell.rows` as used by `_perfect_form_hash_key` and the rank tests. No separate branch. |
 | `LORENTZ_CheckCorrectnessVectorFamily` (:945) | Debug assertion `rank(GetFullExpanded(CritSet)) == n`, called from `LORENTZ_GetOnePerfect` (:1024) and `LORENTZ_DoFlipping` (:1165). The port's loop guard `matrix(critical).rank() < lattice.module_rank()` (`initial_cell`, `:1323`) is the same full-rank condition; augmenting rows by `1` cannot raise the rank above `n`, so the assertion carries no additional computational branch. |
-| `LORENTZ_GetGeneratorsAutom_Reduced` (:1531), `_Kernel` (:1574) | Covered by the `LORENTZ_ExtractGeneratorsFromObjList` row (`component_preserving_generators`, `full_orthogonal_group_generators`). |
-| `LORENTZ_TestEquivalenceMatrices_Kernel` (:1977), `_Reduced` (:1887) | Covered by the `LORENTZ_TestEquivalence` row (`lorentzian_isometry`, `LorentzianPerfectComplex.isometry_to`). |
+| `LORENTZ_GetGeneratorsAutom_Reduced` (:1531), `LORENTZ_GetGeneratorsAutom_Kernel` (:1574) | Covered by the `LORENTZ_ExtractGeneratorsFromObjList` row (`component_preserving_generators`, `full_orthogonal_group_generators`). |
+| `LORENTZ_TestEquivalenceMatrices_Kernel` (:1977), `LORENTZ_TestEquivalenceMatrices_Reduced` (:1887) | Covered by the `LORENTZ_TestEquivalence` row (`lorentzian_isometry`, `LorentzianPerfectComplex.isometry_to`). |
+| `GetReducedVector` (:485) | Drops the leading affine coordinate: points are stored as `(1, v)`, directions as `(0, v)`, and the arithmetic works on the trailing coordinates. Port: the same affine-row slicing in `initial_cell` and `flip_across`; no separate branch. |
+| `ConcatenateScalarVector` (:495) | Prepends the affine constant to a vector (`1` for an affine point, `0` for a direction, `-eScal` for the nullspace normal). Port: the same affine-row construction in `initial_cell` and `flip_across`. |
+| `check_correctness_lorentzian_perfect` (:56) | Input guard: symmetric form with zero radical and positive index one. Port: `_lorentzian_view` rejects a nonzero radical or any positive index other than one, the same guard as the `LORENTZ_IsLorentzian` row. |
+| `GetNatureOption` (:43) | Maps the integer option to its printed name; no arithmetic. |
+| `ComputeInvariantPerfectForm` (:1212), `INDEF_FORM_Invariant_NonDeg` (:1856) | Form/configuration invariants used as database hash keys; the equivalence decision remains `LORENTZ_TestEquivalence`. Port: `_perfect_form_hash_key`, whose bucket candidates are certified by `cell_transporter` before quotient identification. |
+| `WriteEntryGAP`/`WriteEntryPYTHON`/`WriteDetailedEntryGAP`/`serialize`/`NAMELIST_GetStandard_COMPUTE_PERFECT_LORENTZIAN` | Database, serialization and command-line driver code, which the work package excludes; the exact quotient traversal replaces the driver. |
 
 ### `Lorentzian.g`
 
@@ -124,13 +130,20 @@ symbol defined in the two pinned files, by reading each definition and its call 
 | `LORENTZ_CandidateIsotropicVectors_Kernel` (:1459) | For each cell, the norm-zero configuration representatives modulo the permutation stabilizer = the null local orbits of `local_stabilizer_orbits` and the mark-graph rows. |
 | `LORENTZ_GetAnsatzGraphInformation` (:544), `LORENTZ_GetAnsatzSubpolytope` (:621) | Defined but never referenced anywhere in the pinned sources (one occurrence each): unreachable dispatch surface, not a missing branch. |
 | `LORENTZ_GetDeterminingVectFamily` (:441) | Also unreferenced; its `OnlyShortest=false` call is the branch already covered through `LORENTZ_SearchInitialVectorOpt(..., false)`. |
+| `LORENTZ_GetShortPositiveVector` (:971) | The GAP central-vector search called by `LORENTZ_GetOnePerfect` (:1141). Both pinned copies run the Graver 1–2-support `DirectImprovement` around a perturbed positive vector, reset the perturbation when its L1 norm grows, and stop at 500 non-improvements or norm < 10. The C++ `LORENTZ_GetOnePerfect` calls `INDEFINITE_GetShortPositiveVector` (Positivity.h:562), whose witness finder is `GetIntegralPositiveVector_allmeth`; the port's `_source_indefinite_short_positive_vector`/`_positive_direction` translate that C++ route. The GAP copy differs in two heuristic callees only: it obtains the perturbed witness from `FindNegativeVect` (= `GetSomeNegativeVector`, ported for `GetOneOutsideRay`) instead of `GetIntegralPositiveVector_allmeth`, and it resets at `10000 * L1(M)` instead of Positivity.h:660's `1000 * L1(M)`. Both choices change the random search trajectory, not the returned positive-norm contract. The port follows the C++ consumer route with a fixed seed: the 80 frozen counts, which were derived from GAP, match in full, and the rank-7/8 probe shows the traversal closes completely. |
+| `SpecialEquationSolving` (:53) | Solves the linear system yielding the equivalence matrix inside `LORENTZ_TestEquivalenceMatrices_Reduced` (:188-233). Port: the exact linear algebra in `LorentzianPerfectComplex.isometry_to` and `lorentzian_isometry`, witnessed by the 145 frozen equivalence pairs. |
 | `LORENTZ_AssembleDiagBlocks` (:274) | Block-diagonal assembly used only by `IndefiniteForms.g`; not Lorentzian perfect-cell dispatch. |
 | `LORENTZ_IsLorentzian` (:255) | Input guard (`LORENTZ_GetOnePerfect` errors on a non-Lorentzian form); `_lorentzian_view` raises `ValueError` for any signature whose positive index is not `1`. |
-| `LORENTZ_ExtendOrthogonalIsotropicIsomorphism` (:115), `_Dim1` (:4) | Called only from the `IndefiniteForms.g` isotropic-form classification (`:1027-1685`): the isotropic/orthogonal-group mutual extension owned by the isotropic work units (#44/#70), outside §12. |
+| `LORENTZ_ExtendOrthogonalIsotropicIsomorphism` (:115), `LORENTZ_ExtendOrthogonalIsotropicIsomorphism_Dim1` (:4) | Called only from the `IndefiniteForms.g` isotropic-form classification (`:1027-1685`): the isotropic/orthogonal-group mutual extension owned by the isotropic work units (#44/#70), outside §12. |
 
 Conclusion: excluding the two unreferenced GAP functions, the generic Delaunay engine/database the
-work package excludes, the `IndefiniteForms.g`-only helpers, and the isotropic-extension family
-owned elsewhere, every symbol and branch of both pinned files maps to a production route.
+work package excludes, the `IndefiniteForms.g`-only helpers, the database/serialization/CLI
+wrappers, and the isotropic-extension family owned elsewhere, every symbol and branch of both
+pinned files maps to a production route. This closure was re-extracted mechanically on 2026-12-07
+from every top-level GAP `name:=function` definition and every C++ function signature in the two
+files; the table above now also records the trivial affine helpers (`GetReducedVector`,
+`ConcatenateScalarVector`), the input guard, the database invariants, and the GAP central-vector
+search with its two heuristic differences from the C++ callee.
 
 ## Rank-generality probe (2026-12-07)
 

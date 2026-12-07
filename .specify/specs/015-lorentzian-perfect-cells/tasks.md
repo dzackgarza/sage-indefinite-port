@@ -4,7 +4,7 @@
 
 - [x] T001 Read the full work package and current issue #15 acceptance record. Evidence: work package read in full at intake; `request.md`.
 - [x] T002 Establish starting revision and branch identity (`itree/15` = `d2fafa18`). Evidence: `git rev-parse HEAD`, `git status --short`, `git branch`.
-- [x] T003 Map pinned source branches to current production routes using a fresh read-only audit. Output: `.specify/specs/015-lorentzian-perfect-cells/source-audit.md` with source symbol/branch/locator, port locator, status, and smallest accepted witness.
+- [x] T003 Map pinned source branches to current production routes using a fresh read-only audit. Output: `.specify/specs/015-lorentzian-perfect-cells/source-audit.md` with source symbol/branch/locator, port locator, status, and smallest accepted witness. 2026-12-07 re-extraction of every top-level definition in both pinned files closed the remaining symbol gaps: GAP `LORENTZ_GetShortPositiveVector` (the central-vector search actually called by `LORENTZ_GetOnePerfect`, including its two heuristic differences from the C++ `INDEFINITE_GetShortPositiveVector`) and `SpecialEquationSolving`, plus the C++ affine helpers, input guard, database invariants and driver/serialization wrappers; all 40 `LORENTZ_*` symbols are now classified.
 - [x] T004 Select the first confirmed missing/incorrect branch and one smallest independently justified witness. Evidence: `LORENTZ_GetOneOutsideRay` forbidden-boundary retry (`lorentzian_perfect.h:905-940`) was the one absent source branch; ported in `b3a38bf5`. The existing negated-ray fallback is not in the source and was removed so the source's rejection/perturbation is the only path. #31 edgewalk branches excluded.
 
 ## Phase 2: Source-faithful implementation
