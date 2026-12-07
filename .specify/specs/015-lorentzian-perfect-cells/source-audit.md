@@ -161,4 +161,3 @@ The public traversal constructor rejects any unpaired interior facet, so "comple
 facet of every quotient representative is paired, not merely that the search stopped. Raw squares of
 an `(n,1)` presentation are nonpositive; the cell's normalized locus is the negated one, exactly as
 `LorentzianPerfectCell.__post_init__` enforces. No production source was changed for this probe.
-

@@ -118,6 +118,7 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-07 continuation at head `22a7c532`: `tests/acceptance/test_perfect_domains.sage` + isometry 145 + orthogonal group 32 + vector orbits 63 + four isotropic selectors 9 | 329 passed in 966.39s |
 | 2026-12-07 re-verification at source head `db4cc4be` (docs-only delta since `22a7c532`): `tests/acceptance/test_perfect_domains.sage` | 80 passed in 72.82s (`EXIT=0`) |
 | 2026-12-07 re-verification at source head `db4cc4be`: isometry 145 + orthogonal group 32 + vector orbits 63 + four isotropic selectors 9 | 249 passed in 873.04s (`EXIT=0`); 329 total |
+| 2026-12-07 re-verification at delivery head `c126a9be` (docs-only delta since `db4cc4be`): perfect domains + isometry 145 + orthogonal group 32 + vector orbits 63 + four isotropic selectors 9 | 329 passed in 998.09s (`EXIT=0`) |
 | 2026-12-07 rank-generality probe at the same source (`.tmp/`, not a committed test): `diag(1⁶,-1)` / `diag(1⁷,-1)`, both modes | rank 7: 2 quotient cells, complete, 174 integral `G`-preserving generators, 4.7 s; rank 8: 2 cells, complete, 770/773 generators, 28.5 s |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
