@@ -50,4 +50,6 @@ The three recorded `lorentzian_stabilizers_cases.json` datasets were also checke
 
 A 2026-12-07 final re-run at delivery head `c9b99e99` (identical to `origin/itree/15`) repeated the complete #15 consumer set: `test_perfect_domains.sage` 80/80 in 74.01s and the remaining 249 selectors in 942.20s (145 isometry + 32 orthogonal group + 63 vector orbits + 9 isotropic-orbit nodes), 329 passed total. No frozen test or fixture was changed. `gh pr create` and REST `POST /repos/dzackgarza/sage-indefinite-port/pulls` were retried at this head with this exact body and still return the repository-policy 403 `GitHub Actions is not permitted to create or approve pull requests`; `GET`/`PUT /repos/dzackgarza/sage-indefinite-port/actions/permissions/workflow` return `Resource not accessible by integration`, and the only credential is `github-actions[bot]`. This PR must be opened by the repository owner (the branch is pushed and this body is the exact intended description).
 
+A 2026-12-07 continuation at head `22a7c532` (identical to `origin/itree/15`) repeated the complete #15 consumer set: `test_perfect_domains.sage` 80/80, the 145 Lorentzian isometry pairs plus `test_orthogonal_group.sage` 32 = 177/177, `test_vector_orbits.sage` 63/63, and the four isotropic-orbit selectors 9/9 — 329 passed in 966.39s. No frozen test or fixture was changed.
+
 Closes #15
