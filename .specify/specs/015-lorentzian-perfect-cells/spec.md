@@ -28,26 +28,81 @@ including `tests/acceptance/test_isometry.sage::test_lorentzian_pairs_are_isomet
 `tests/acceptance/test_orthogonal_group.sage` discriminant/O(L) cases that consume
 Lorentzian group generation, `tests/acceptance/test_vector_orbits.sage` cases routed
 through marked-cell/orbit traversal, and
-`tests/acceptance/test_isotropic_orbits.sage` line/plane/flag cases. Rank-13/17 null
-orbit cases completed by #90 are retained evidence, not proof of all remaining #15
-branches.
+`tests/acceptance/test_isotropic_orbits.sage` line/plane/flag cases. The vector-orbit
+file carries both domains that FR-004 separates:
+
+- **Source-parity null marks** (`LORENTZ_GetOrbitRepresentative_Kernel`,
+  `lorentzian_perfect.h:1625-1835`): the E10 square-0 count
+  (`test_e10_orbit_counts_match_brandhorst_gonzalez_alonso[0]`), which reaches
+  `MarkedCellOrbitAlgorithm(..., 0)` through `isotropic_vector_classes`, and the
+  line/plane orbit nodes in `tests/acceptance/test_isotropic_orbits.sage`.
+- **Port timelike extension** (nonzero norm inside the closed positive cone):
+  E10 squares 2, 4, 6, 8, 10 (`…[2]`, `…[4]`, `…[6]`, `…[8]`, `…[10]`) and the 15
+  published representative degrees 2, 4, …, 30
+  (`test_published_representatives_are_one_per_orbit[degree]`), plus the Enriques
+  `U ⊕ E8(-1)` positive even-degree counts
+  (`test_primitive_orbit_counts_in_u_plus_e8_match_dutour_sikiric_hulek[2d_…]`).
+  These verify orbit **counts and one representative per orbit** under pointed-lattice
+  isometry; preserving each form alone is not the assertion.
+
+Spacelike marks (for example Allcock's norm −1 in `I_{2,10}`) are outside the closed positive
+cone that the perfect cells cover. `NoLocalMarkTheoremError` reports only that the local
+marked-cell theorem does not apply; it is **not** a nonexistence decision for the `O(L)`-orbit
+problem. Those classes remain the public fixed-norm orbit responsibility of #18's
+recursive/Eichler dispatch (for non-Lorentzian lattices such as K3, the generic recursion).
+Rank-13/17 null orbit cases completed by #90 are retained evidence, not proof of all remaining
+#15 branches.
 
 ## Requirements
 
-- Preserve `references/vendor/polyhedral_common@1592b246/src_lorentzian/lorentzian_perfect.h`
+- **FR-001.** Preserve `references/vendor/polyhedral_common@1592b246/src_lorentzian/lorentzian_perfect.h`
   section 12 source branches: `LORENTZ_FindPositiveVectorsKernel`/`LORENTZ_FindPositiveVectors`,
   `LORENTZ_SearchInitialVector`, `GetUpperBound`, `LORENTZ_Kernel_Flipping` (both schemes
   and exits), `LORENTZ_GetOnePerfect`, `LORENTZ_DoFlipping`, `LORENTZ_TestEquivalence`,
   `LORENTZ_ComputeStabilizer`, `LORENTZ_ExtractGeneratorsFromObjList`,
   `LORENTZ_GetOrbitRepresentative_Kernel`, and the GAP/IndefiniteFormsFundamental
   counterparts in `references/vendor/Indefinite.jl@374a5ebb`.
-- Keep both `total` and `isotropic` modes and all supported ranks and signatures.
-- Use owned lattice, element, morphism and tensor objects; no raw-matrix bypasses,
-  bounded heuristic searches, forged stubs or weakened exceptions.
-- Keep generic operations at research; the port owns specialized indefinite algorithms.
-- Do not modify frozen acceptance fixtures/tests to make a case pass.
-- Test authority follows CONTRIBUTING.md: no self-authored committed tests for this
-  implementation; verification uses existing accepted nodes and temporary diagnostics.
+- **FR-002.** Keep both `total` and `isotropic` modes and all supported ranks and
+  signatures, including the rank-general perfect-cell recursion (no rank cap).
+- **FR-003.** Use owned lattice, element, morphism and tensor objects; no raw-matrix
+  bypasses, bounded heuristic searches, forged stubs or weakened exceptions.
+- **FR-004.** Provide the marked-cell orbit operation in two explicitly separated norm
+  domains.
+  - *Source parity.* For norm zero, reproduce `LORENTZ_GetOrbitRepresentative_Kernel`:
+    marks are the cell's null extreme rays, local orbits are taken under the cell
+    automorphism group, marks on a shared facet are identified with their image under the
+    side-pairing transporter, and the connected components of that graph are the global
+    orbits.
+  - *Timelike extension.* For nonzero norm with `sign · norm > 0` (timelike vectors in
+    the closed positive cone), the pinned source stops with its "some code needs to be
+    written" exception. The port's `MarkedCellOrbitAlgorithm` supplies the additional
+    finite local-mark construction: the barycentric subdivision of a cell is invariant
+    under its stabilizer, the stabilizer of a maximal flag fixes that flag's face
+    barycenters, and one flag per stabilizer orbit covers the cell modulo the stabilizer;
+    a point determines its face chain and barycentric coefficients intrinsically, so two
+    marks are equivalent exactly when their coefficients agree and a stabilizer element
+    carries one chain to the other. Each simplicial cone contains finitely many primitive
+    marks of a fixed square because its rays pair nonnegatively, so `q = n` bounds every
+    coefficient. Local orbits are combined across facets by the same side-pairing
+    transport and connected-component argument as the null case.
+  - *Evidence obligations.* For every returned class, the representative is primitive of
+    the requested square; returned representatives are pairwise inequivalent; and every
+    primitive vector of that square in the covered cone lies in some returned class.
+    These are checked against the unchanged published counts and representative sets in
+    `tests/acceptance/test_vector_orbits.sage`; see US2 for the exact source-parity and
+    timelike selectors.
+  - *Spacelike route.* For `sign · norm < 0`, the port raises
+    `NoLocalMarkTheoremError`, which records only that the closed-positive-cone cell cover
+    does not contain spacelike vectors. Spacelike fixed-norm classes are computed through
+    #18's recursive/Eichler public dispatch, which owns fixed-norm primitive vector classes
+    and their stabilizers/transporters; the exception must never be reported as an
+    emptiness or non-existence result.
+- **FR-005.** Keep generic operations at research; the port owns specialized indefinite
+  algorithms. #15 does not take over #18's public dispatch, and T9's published consumer
+  certification boundary is unchanged.
+- **FR-006.** Do not modify frozen acceptance fixtures/tests to make a case pass.
+- **FR-007.** Test authority follows CONTRIBUTING.md: no self-authored committed tests for
+  this implementation; verification uses existing accepted nodes and temporary diagnostics.
 
 ## Scope Boundary
 

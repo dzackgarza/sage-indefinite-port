@@ -20,6 +20,26 @@
 - Boundary: port owns specialized Lorentzian algorithms; research owns generic primitives.
 - Allcock edgewalk is #31 only (see spec scope boundary).
 
+## Acceptance mapping
+
+`tests/acceptance/test_perfect_domains.sage` covers FR-001/FR-002 (40 forms × both modes;
+ranks 3–6). `tests/acceptance/test_isometry.sage`, `test_orthogonal_group.sage`,
+`test_vector_stabilizers.sage` and `test_centralizers.sage` cover cell equivalence,
+ambient group generation and integral stabilizers. FR-004's two marked-cell norm domains are
+mapped explicitly:
+
+| Norm domain | Route | Unchanged acceptance nodes |
+|---|---|---|
+| zero (source parity) | `MarkedCellOrbitAlgorithm` null-ray/component graph, corresponding to `LORENTZ_GetOrbitRepresentative_Kernel` | `test_vector_orbits.sage::test_e10_orbit_counts_match_brandhorst_gonzalez_alonso[0]` (through `isotropic_vector_classes`); `test_isotropic_orbits.sage` line/plane nodes |
+| timelike, `sign·n > 0` (port extension) | `MarkedCellOrbitAlgorithm._timelike_global_orbits` finite flag/barycentric local marks plus side-pairing transport | `test_vector_orbits.sage::test_e10_orbit_counts_match_brandhorst_gonzalez_alonso[2,4,6,8,10]`; `…::test_published_representatives_are_one_per_orbit[2,4,…,30]`; `…::test_primitive_orbit_counts_in_u_plus_e8_match_dutour_sikiric_hulek[2d_…]` (36 cases) |
+| spacelike, `sign·n < 0` | not covered by the perfect cells; `NoLocalMarkTheoremError` is a domain statement, and #18's recursive/Eichler dispatch owns the public class | exercised through the public fixed-norm route, not as a #15 nonexistence answer |
+
+The timelike rows assert orbit counts and one representative per orbit under pointed-lattice
+isometry. The local-mark enumeration is finite and complete by the barycentric-subdivision
+argument recorded in `MarkedCellOrbitAlgorithm`'s docstring; returned representatives are
+primitive of the requested square and pairwise inequivalent. See
+`source-audit.md` for the SIP-15-E01 resolution.
+
 ## Implementation Strategy
 
 1. Run a read-only audit (subagent) to map #15 source branches to production routes and

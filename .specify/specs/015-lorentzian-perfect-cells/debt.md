@@ -9,3 +9,4 @@
 | A11 | analysis-0.md | MEDIUM | Source audit output location and schema are now in T003. | T003. |
 | A10 | analysis-0.md | LOW | T001/T002 now carry evidence pointers. | Resolved in tasks revision. |
 | A12 | analysis-0.md | LOW | CONTRIBUTING test-authority constraint is now in spec requirements. | Resolved in spec revision. |
+| SIP-15-E01 | issue comment 7479120385 | HIGH | FR-004/T005/T006 did not separate source-parity null marks from the port's timelike extension, name the public nonzero-norm vector-orbit evidence, or state the spacelike route. | Resolved in spec/plan/tasks revision and recorded in `source-audit.md`; no production change and no new work unit. |

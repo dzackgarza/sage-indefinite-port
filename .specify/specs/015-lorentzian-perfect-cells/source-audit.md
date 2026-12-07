@@ -161,3 +161,43 @@ The public traversal constructor rejects any unpaired interior facet, so "comple
 facet of every quotient representative is paired, not merely that the search stopped. Raw squares of
 an `(n,1)` presentation are nonpositive; the cell's normalized locus is the negated one, exactly as
 `LorentzianPerfectCell.__post_init__` enforces. No production source was changed for this probe.
+
+## Specification-audit SIP-15-E01 resolution (2026-12-07)
+
+The independent specification audit at comment `7479120385` (revision `22c9ff37`) raised one HIGH
+finding: the #15 specification did not explicitly separate the source-parity null-mark branch from
+the port's additional timelike nonzero-norm marked-cell construction, and the plan's acceptance
+mapping named isotropic orbits and vector stabilizers but not the public fixed-norm vector-orbit
+suite. It also required an explicit spacelike route rather than treating `NoLocalMarkTheoremError`
+as a nonexistence answer.
+
+Resolution, without a production change or a new work unit:
+
+- `spec.md` FR-004 now states the norm split. Norm zero reproduces
+  `LORENTZ_GetOrbitRepresentative_Kernel` (`lorentzian_perfect.h:1625-1835`): null extreme rays,
+  cell-stabilizer local orbits, side-pairing transport, connected components. Nonzero timelike
+  norm (`sign·n > 0`) is the port's extension, documented in `MarkedCellOrbitAlgorithm`
+  (`lorentzian_cells.py:3897-3935`) and `_timelike_global_orbits` (`:4216`): a stabilizer-invariant
+  barycentric subdivision, one maximal flag per stabilizer orbit, intrinsic face-chain/coefficient
+  classification, finitely many primitive marks per simplicial cone, and the same transport/component
+  assembly. Its evidence obligations are primitivity of the requested square, pairwise
+  inequivalence, and exhaustiveness of the covered cone.
+- The accepted witnesses are unchanged. Source-parity null marks: E10 square 0
+  (`test_e10_orbit_counts_match_brandhorst_gonzalez_alonso[0]`, which reaches
+  `MarkedCellOrbitAlgorithm(..., 0)` through `isotropic_vector_classes`) and the line/plane nodes
+  of `tests/acceptance/test_isotropic_orbits.sage`. Timelike: E10 squares 2/4/6/8/10
+  (`test_e10_orbit_counts_match_brandhorst_gonzalez_alonso`), the 15 published representative
+  degrees 2–30 (`test_published_representatives_are_one_per_orbit`), and the 36 Enriques
+  `U ⊕ E8(-1)` positive even-degree counts
+  (`test_primitive_orbit_counts_in_u_plus_e8_match_dutour_sikiric_hulek`). These compare counts and
+  one representative per pointed-isometry orbit, not just form preservation. The full
+  `test_vector_orbits.sage` file is 63/63.
+- The spacelike route is explicit: for `sign·n < 0`, `NoLocalMarkTheoremError` records only that
+  spacelike vectors lie outside the closed positive cone covered by the perfect cells. The public
+  fixed-norm class decision stays with #18's recursive/Eichler dispatch (`primitive_marking_classes`
+  and the marked-lattice category); for signatures of positive index greater than one, such as K3,
+  the generic recursion handles the class. The exception is never an emptiness result. Allcock's
+  norm −1 in `I_{2,10}` is spacelike and follows the public route rather than the local theorem.
+- `plan.md` has the corresponding FR-004 acceptance table, and `tasks.md` T005/T006/T013 carry the
+  mapping. #18's public dispatch responsibilities and the T9 published-consumer certification
+  boundary are unchanged; no frozen fixture or test was edited.
