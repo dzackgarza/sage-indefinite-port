@@ -143,6 +143,9 @@ Runtime: `/sage/.venv/bin/sage` with `-p qc_sage_session` (the pytest plugin liv
 | 2026-12-07 final re-verification at head `c7873f1e`: four isotropic-orbit selectors | 9 passed in 779.57s (`EXIT=0`); 329 total |
 | 2026-12-07 continuation at delivery head `a65a83d3` (source unchanged at `e2225faa`): `tests/acceptance/test_perfect_domains.sage` | 80 passed in 93.85s (`EXIT=0`) |
 | 2026-12-07 continuation at delivery head `a65a83d3`: `test_lorentzian_pairs_are_isometric` 145 + `test_orthogonal_group.sage` 32 + `test_vector_orbits.sage` 63 + four isotropic selectors 9 | 249 passed in 1203.09s (`EXIT=0`); 329 total |
+| 2026-12-07 rank-generality re-probe at delivery head `a65a83d3` (`.tmp/`, not a committed test), `diag(1⁷,-1)` and `diag(1⁸,-1)` isotropic: public `perfect_domain_traversal` | rank 8: 2 quotient cells, 760 adjacencies, complete, 773 integral form-preserving generators, 39.5 s; rank 7 (reconfirmed): 2 cells, 163 adjacencies, 174 generators, 6.7 s |
+| 2026-12-07 rank-generality probe `diag(1⁸,-1)` total at head `a65a83d3` (`.tmp/`, not a committed test) | rank 9 total: 3 quotient cells, 1529 adjacencies, complete, 0 unpaired facets, 1539 integral form-preserving generators, 93.8 s |
+| 2026-12-07 rank-9 isotropic cost characterization at head `a65a83d3` (`.tmp/`, not a committed test) | rank 9 isotropic did not finish within a 30-min cap. Instrumented run showed no negative-vector-search heartbeat (every 200 calls) and no `_source_random_matrix_perturbation` retry before the cap, so the cost is exact isotropic-vector/perfect-complex construction, not a perturbation-retry spin. Rank 9 is outside the frozen rank 3–6 corpus; runtime is T11 performance, not a functional or termination defect |
 
 The per-selector rows were recorded before the orientation fix; the final two rows rerun every
 distinct #15 consumer after it with identical pass counts. A temporary probe over the 80 frozen
