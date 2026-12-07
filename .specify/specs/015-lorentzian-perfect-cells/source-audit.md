@@ -94,3 +94,41 @@ that the branch map asserts, checked clause by clause rather than by their witne
 - `LORENTZ_Kernel_Flipping` scheme 1 / EXIT 1 / proper-subset error / scheme 2 / EXIT 2: see the
   scheme-2 row above; GAP's reversed `IsSubset(A,B) ⟺ B ⊆ A` was executed in the pinned image.
 
+## Symbol closure over both pinned files (2026-12-07)
+
+The branch table covers the §12 dispatch. To make the map exhaustive rather than limited to the
+symbols that table happened to name, this section accounts for every other `LORENTZ_*` and helper
+symbol defined in the two pinned files, by reading each definition and its call sites.
+
+### `lorentzian_perfect.h`
+
+| Symbol | Disposition |
+|---|---|
+| `LORENTZ_GetEXT` (:964) | `MatrixFromVectorFamily(eRec.ListTotal)`, i.e. the plain configuration row matrix; the port equivalent is `LorentzianPerfectCell.rows` as used by `_perfect_form_hash_key` and the rank tests. No separate branch. |
+| `LORENTZ_CheckCorrectnessVectorFamily` (:945) | Debug assertion `rank(GetFullExpanded(CritSet)) == n`, called from `LORENTZ_GetOnePerfect` (:1024) and `LORENTZ_DoFlipping` (:1165). The port's loop guard `matrix(critical).rank() < lattice.module_rank()` (`initial_cell`, `:1323`) is the same full-rank condition; augmenting rows by `1` cannot raise the rank above `n`, so the assertion carries no additional computational branch. |
+| `LORENTZ_GetGeneratorsAutom_Reduced` (:1531), `_Kernel` (:1574) | Covered by the `LORENTZ_ExtractGeneratorsFromObjList` row (`component_preserving_generators`, `full_orthogonal_group_generators`). |
+| `LORENTZ_TestEquivalenceMatrices_Kernel` (:1977), `_Reduced` (:1887) | Covered by the `LORENTZ_TestEquivalence` row (`lorentzian_isometry`, `LorentzianPerfectComplex.isometry_to`). |
+
+### `Lorentzian.g`
+
+| Symbol | Disposition |
+|---|---|
+| `LORENTZ_EnumeratePerfect_DelaunayScheme` (:1239) | GAP enumeration driver. It configures the generic `ComputeDelaunayDecomposition`/`DelaunayDatabaseManagement` engine with Lorentzian callbacks, all of which have covered routes: `FindDelaunayPolytope → LORENTZ_GetOnePerfect`, `FindAdjacentDelaunay → LORENTZ_DoFlipping`, `FuncStabilizerDelaunay → LORENTZ_ComputeStabilizer`, `FuncIsomorphismDelaunay → LORENTZ_TestEquivalence`, `FuncInvariant → LORENTZ_Invariant`. The generic engine, its bank/respawn policy and its database are the "database and command-line code (not ported)" the work package excludes; the exact quotient traversal (`perfect_domain_traversal`) replaces them. |
+| `LORENTZ_Invariant` (:1234) | `GetScalarMatrixInvariant_Polytope_AddMat`, a bucket invariant only = `_perfect_form_hash_key`, which the `DataPerfectLorentzianFunc` row already certifies cannot merge inequivalent cells. |
+| `LORENTZ_OrthogonalGroup_Kernel` (:1422), `LORENTZ_OrthogonalGroup` (:1451) | GAP predecessor of the covered assembly: `-I` plus every cell-stabilizer generator plus every adjacency transporter, with form-preservation and integrality checks = `full_orthogonal_group_generators` (`component_preserving_generators` adjoined with `-1`). |
+| `LORENTZ_ComputeFundamentalStabInfo` (:495) | The non-integral fallback reached from `LORENTZ_ComputeStabilizer` (:540); covered by the `LORENTZ_ComputeStabilizer` row (`cell_stabilizer`). |
+| `LORENTZ_GetDefiningIneq` (:432) | The unique functional pairing to `1` with the configuration = the cached `cell.affine_nullspace_row` (row `LORENTZ_DoFlipping`). |
+| `LORENTZ_SearchInitialVectorOpt` (:398) | The `OnlyShortest` wrapper of `LORENTZ_SearchInitialVector`; covered by the `OnlyShortest` and `LORENTZ_SearchInitialVector` rows. |
+| `LORENTZ_TestEquivalence_General` (:660), `LORENTZ_TestEquivalence_CheckAndReturn` (:646) | Covered by the `LORENTZ_TestEquivalence` row (`isometry_to`). |
+| `LORENTZ_InvariantOfLorentzianForm` (:1374), `LORENTZ_TestIsomorphismLorentzianMatrices` (:1382) | Whole-form determinant invariant and form isomorphism used by the driver's database; the port's form-isomorphism route is `lorentzian_isometry` (the `TestEquivalenceMatrices*` row). |
+| `LORENTZ_CandidateIsotropicVectors_Kernel` (:1459) | For each cell, the norm-zero configuration representatives modulo the permutation stabilizer = the null local orbits of `local_stabilizer_orbits` and the mark-graph rows. |
+| `LORENTZ_GetAnsatzGraphInformation` (:544), `LORENTZ_GetAnsatzSubpolytope` (:621) | Defined but never referenced anywhere in the pinned sources (one occurrence each): unreachable dispatch surface, not a missing branch. |
+| `LORENTZ_GetDeterminingVectFamily` (:441) | Also unreferenced; its `OnlyShortest=false` call is the branch already covered through `LORENTZ_SearchInitialVectorOpt(..., false)`. |
+| `LORENTZ_AssembleDiagBlocks` (:274) | Block-diagonal assembly used only by `IndefiniteForms.g`; not Lorentzian perfect-cell dispatch. |
+| `LORENTZ_IsLorentzian` (:255) | Input guard (`LORENTZ_GetOnePerfect` errors on a non-Lorentzian form); `_lorentzian_view` raises `ValueError` for any signature whose positive index is not `1`. |
+| `LORENTZ_ExtendOrthogonalIsotropicIsomorphism` (:115), `_Dim1` (:4) | Called only from the `IndefiniteForms.g` isotropic-form classification (`:1027-1685`): the isotropic/orthogonal-group mutual extension owned by the isotropic work units (#44/#70), outside §12. |
+
+Conclusion: excluding the two unreferenced GAP functions, the generic Delaunay engine/database the
+work package excludes, the `IndefiniteForms.g`-only helpers, and the isotropic-extension family
+owned elsewhere, every symbol and branch of both pinned files maps to a production route.
+
