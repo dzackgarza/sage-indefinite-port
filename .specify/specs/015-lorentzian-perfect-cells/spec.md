@@ -39,7 +39,7 @@ file carries both domains that FR-004 separates:
 - **Port timelike extension** (nonzero norm inside the closed positive cone):
   E10 squares 2, 4, 6, 8, 10 (`…[2]`, `…[4]`, `…[6]`, `…[8]`, `…[10]`) and the 15
   published representative degrees 2, 4, …, 30
-  (`test_published_representatives_are_one_per_orbit[degree]`), plus the Enriques
+  (`test_published_representatives_are_one_per_orbit[2]` … `[30]`), plus the Enriques
   `U ⊕ E8(-1)` positive even-degree counts
   (`test_primitive_orbit_counts_in_u_plus_e8_match_dutour_sikiric_hulek[2d_…]`).
   These verify orbit **counts and one representative per orbit** under pointed-lattice
@@ -91,11 +91,12 @@ Rank-13/17 null orbit cases completed by #90 are retained evidence, not proof of
     These are checked against the unchanged published counts and representative sets in
     `tests/acceptance/test_vector_orbits.sage`; see US2 for the exact source-parity and
     timelike selectors.
-  - *Spacelike route.* For `sign · norm < 0`, the port raises
+  - *Spacelike route.* For `sign · norm < 0`, the marked-cell engine raises
     `NoLocalMarkTheoremError`, which records only that the closed-positive-cone cell cover
-    does not contain spacelike vectors. Spacelike fixed-norm classes are computed through
-    #18's recursive/Eichler public dispatch, which owns fixed-norm primitive vector classes
-    and their stabilizers/transporters; the exception must never be reported as an
+    does not contain spacelike vectors. The public `primitive_marking_classes` dispatch
+    routes those marks to #18's recursion (the generic primitive-embedding/genus route,
+    which owns fixed-norm primitive vector classes and their stabilizers/transporters)
+    instead of constructing the local engine. The exception must never be reported as an
     emptiness or non-existence result.
 - **FR-005.** Keep generic operations at research; the port owns specialized indefinite
   algorithms. #15 does not take over #18's public dispatch, and T9's published consumer

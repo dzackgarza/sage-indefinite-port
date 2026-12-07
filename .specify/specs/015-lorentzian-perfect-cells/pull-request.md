@@ -6,6 +6,7 @@ Source-complete implementation and audit of the pinned Lorentzian perfect-cell a
 - Audits every `LORENTZ_*` and helper symbol in the two pinned files against a production route in `src/sage_indefinite_port/indefinite/lorentzian_cells.py`; the branch map and its frozen witnesses are in `specs/015-lorentzian-perfect-cells/source-audit.md`.
 - Covers both total and isotropic modes, both `OnlyShortest` routes, the total/isotropic CVP branches, `MaxScal` growth, flip schemes 1 and 2 and both exits, facet/ridge completeness, exact integral cell equivalences, stabilizers and transporters, the quotient traversal, marked-cell isotropic orbits, and the ambient `O(L)` / component-preserving group assembly.
 - Exercises the rank-general paths beyond the frozen corpus range with a rank-7/rank-8 probe: initial cell, complete traversal, and integral form-preserving generators.
+- Separates FR-004's source-parity null-mark branch from the port's timelike nonzero-norm extension, attaches the unchanged public vector-orbit counts and representatives, and records the spacelike domain boundary (`NoLocalMarkTheoremError` is not a nonexistence answer; #18's public dispatch owns those classes). See `specs/015-lorentzian-perfect-cells/source-audit.md`.
 
 No frozen test, fixture, or expected result is changed. Allcock edgewalk branches belong to #31 and published T9 consumers to #64; neither is claimed here.
 
