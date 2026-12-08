@@ -12,7 +12,7 @@ No frozen test, fixture, or expected result is changed. Allcock edgewalk branche
 
 ## Verification
 
-Runtime: Sage in the research image, with `sage-extensions` at `a3e283bc7826d7126a27b924202731af3413607e` (the current `main`, which `just ci-provision-sage` checks out). Production source at `e2225faa`; the frozen tests and fixtures are unchanged from `main`.
+Runtime: Sage in the research image, with `sage-extensions` at `d0a096dfe088fdc51017a107fdfe86e75c0975e8` (the `main` revision recorded in the installed package's `direct_url.json`). Production source at `e2225faa`; the frozen tests and fixtures are unchanged from `main`.
 
 | Frozen selector | Result |
 |---|---|
@@ -21,7 +21,7 @@ Runtime: Sage in the research image, with `sage-extensions` at `a3e283bc7826d712
 | `tests/acceptance/test_orthogonal_group.sage` | 32 passed |
 | `tests/acceptance/test_vector_orbits.sage` | 63 passed |
 | `tests/acceptance/test_isotropic_orbits.sage` four named nodes | 9 passed |
-| **Total** | **329 passed** in 719.07s (one combined run at `387b7da4`, provider `a3e283bc`) |
+| **Total** | **329 passed** in 708.91s (one combined run at `1b140222`, provider `d0a096df`) |
 
 The 145 Lorentzian equivalence pairs, the three `lorentzian_stabilizers_cases.json` generator sets (all generating the same finite discriminant image), and the U+E8 isotropic marked orbit retain their unchanged frozen data. `GENERATOR_SEED=0` makes the source's random-perturbation retry deterministic; the constructed forbidden-boundary witness enters the restored retry and returns an admissible negative ray rather than failing.
 
