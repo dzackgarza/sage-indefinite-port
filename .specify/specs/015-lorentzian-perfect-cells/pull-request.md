@@ -21,7 +21,7 @@ Runtime: Sage in the research image, with `sage-extensions` at `d0a096dfe088fdc5
 | `tests/acceptance/test_orthogonal_group.sage` | 32 passed |
 | `tests/acceptance/test_vector_orbits.sage` | 63 passed |
 | `tests/acceptance/test_isotropic_orbits.sage` four named nodes | 9 passed |
-| **Total** | **329 passed** in 708.91s (one combined run at `1b140222`, provider `d0a096df`) |
+| **Total** | **329 passed** in 726.82s (`80` in 51.30s and `249` in 675.52s at delivery head `ebae0226`, provider `d0a096df`) |
 
 The 145 Lorentzian equivalence pairs, the three `lorentzian_stabilizers_cases.json` generator sets (all generating the same finite discriminant image), and the U+E8 isotropic marked orbit retain their unchanged frozen data. `GENERATOR_SEED=0` makes the source's random-perturbation retry deterministic; the constructed forbidden-boundary witness enters the restored retry and returns an admissible negative ray rather than failing.
 
