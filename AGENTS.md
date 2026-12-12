@@ -11,6 +11,8 @@ Every authorized repository assignment, including research, review, diagnosis, b
 > task IDs, order, prerequisites, acceptance criteria and evidence. Verify the transfer
 > on the issue before retiring the old tracker. An open obligation stays open.
 
+The [constitution](.specify/memory/constitution.md) names where this repository's principles are stated; the development feedback loop is specified in [specs/000-feedback-loop/spec.md](specs/000-feedback-loop/spec.md).
+
 # Sage indefinite lattice port — agent instructions
 
 Use the [shared math container](https://github.com/dzackgarza/ai-review-ci/blob/main/SAGE-CONTAINER.md#use-the-image)
