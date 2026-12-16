@@ -262,7 +262,8 @@ the multiplier converges to the normalized direction, so eventually
 the square is negative by continuity. The actual increasing multiplier
 scan therefore terminates.
 
-The two orientations of the resulting spacelike vector $v\in S$ suffice.
+The two orientations of the resulting spacelike vector $v\in S$ are
+both admitted candidates, and at least one of them is admissible.
 The quadratic $b(u+sv,u+sv)$ has two real roots $s_-<0<s_+$, and the
 open interval between them lies in the chosen timelike sheet. At both
 endpoints $b(u+sv,c_0)\ge0$ by closure of the sheet. These two endpoint
@@ -272,15 +273,28 @@ positive pairing, the affine-constant bound cannot coincide with the
 null bound, and cannot occur before it either. The doubling and rational
 isotropy checks of `_upper_bound` then supply a valid bound. For the
 other orientation the same checks either supply a bound or return
-`None` exactly at the forbidden coincidence. Consequently
-`_negative_direction_in_span` first uses the source's unperturbed
-negative direction, and, only if it is inadmissible, reverses its sign.
-There is no random retry or unstated probability-one termination
-hypothesis. Both choices are admitted by the source's outside-ray
-conditions (`lorentzian_perfect.h:850–922`); negating a span basis is a
-permitted signed perturbation. The sole production caller does not
-exclude any directions. The first-wall proof below applies to every
-admitted choice, so the initial construction does not depend on one
+`None` exactly at the forbidden coincidence.
+
+The pinned source does not negate the ray directly. `_negative_direction_in_span`
+first uses the source's unperturbed negative direction; when `GetUpperBound`
+rejects that orientation, it retries with a random integral perturbation of
+the span, exactly as `LORENTZ_GetOneOutsideRay` does
+(`lorentzian_perfect.h:866–923`; `Lorentzian.g:1136–1139`). Termination is
+established rather than assumed. The
+signed-permutation branch of `GetRandomMatrixPerturbation` contains the global
+sign change `-I` (identity permutation with every sign `-1`), so a cumulative
+perturbation equal to `-I` leaves the restricted form unchanged and lifts its
+deterministic negative direction to the negation of the unperturbed source
+ray. That negation is precisely the admissible orientation from the preceding
+paragraph whenever the unperturbed one was rejected. The source samples that
+perturbation with fixed positive probability at every retry
+(`Positivity.h:536–560`; `IndefiniteFormsFundamental.g:10–30`), so its loop
+terminates almost surely. The port uses the pinned perturbation distribution
+through a seeded generator, giving reproducible runs, and checks that each
+perturbed lift has negative square before asking `GetUpperBound`. Both
+orientations remain admitted by the source's outside-ray conditions
+(`lorentzian_perfect.h:850–922`), and the first-wall proof below applies to
+every admitted choice, so the initial construction does not depend on one
 particular random perturbation history.
 
 For independent affine normals $B,D$ write $N(s)=B+sD$ and let $u,v$ be their
