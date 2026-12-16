@@ -103,9 +103,6 @@ def _owned_isometry_from_row_matrix(lattice: Lattices.ParentMethods, rows) -> La
 
 def _sparse_facet_complement_limit(ray_count: int) -> int:
     """Estimate the tuple/bitset memory crossover for this ray universe."""
-    # On 64-bit CPython, a tuple slot plus a non-cached Python int costs about
-    # 36 bytes, while the bitset costs one bit per ray. The conservative
-    # 28-byte offset accounts for the tuple and integer object headers.
     return max(0, (ray_count - 224) // 288)
 
 
@@ -136,9 +133,6 @@ def _facet_incidence(key: FacetMaskKey, ray_count: int) -> FacetIncidence:
         mask = ((1 << ray_count) - 1) ^ positions if complement else positions
         return frozenset(_bit_positions(mask))
     if complement:
-        # Avoid constructing a full frozenset(range(ray_count)) and then a
-        # second full frozenset for the difference. The sparse exclusion set
-        # and final incidence set are the only retained containers.
         excluded = set(positions)
         return frozenset(position for position in range(ray_count) if position not in excluded)
     return frozenset(positions)
@@ -188,9 +182,6 @@ def _schreier_generator_indices(word: SchreierWord) -> Iterator[int]:
 def _permuted_bitset(mask: int, permutation: array | tuple[int, ...]) -> int:
     """Apply a position permutation to an exact bitset using byte storage."""
     size = len(permutation)
-    # The image may use any target position, but the source only needs bytes
-    # through its highest set bit. This matters when the compact incident-side
-    # bitset is concentrated near the start of a large ray universe.
     source = mask.to_bytes((mask.bit_length() + 7) // 8, "little")
     image = bytearray((size + 7) // 8)
     for byte_index, value in enumerate(source):
@@ -203,8 +194,6 @@ def _permuted_bitset(mask: int, permutation: array | tuple[int, ...]) -> int:
     return int.from_bytes(image, "little")
 
 
-# The admissible squares in the normalized signature-(1,n) form are actual
-# subsets of R, not a source-level string selector.
 NONNEGATIVE_SQUARES = RealSet.unbounded_above_closed(0)
 ZERO_SQUARES = RealSet.point(0)
 
@@ -292,9 +281,6 @@ def _binary_split_isometries(source: Lattices.ParentMethods, target: Lattices.Pa
     """
     source_basis = _binary_split_isotropic_basis(source)
     target_basis = _binary_split_isotropic_basis(target)
-    # A null-line permutation may have determinant different from one only
-    # when the source and target null-line sublattices have different index.
-    # Integral unimodular isometries preserve that index.
     if abs(source_basis.det()) != abs(target_basis.det()):
         return ()
     source_gram = _gram_matrix(source)
@@ -303,8 +289,6 @@ def _binary_split_isometries(source: Lattices.ParentMethods, target: Lattices.Pa
     target_labels = tuple(target.module_generating_set())
     result: list[LatticeIsometryMethods] = []
     inverse_source_basis = source_basis.change_ring(SageQQ).inverse()
-    # The pinned generator routine enumerates the eight signed null-line
-    # permutations, retaining exactly the integral Gram-preserving ones.
     for swap, sign0, sign1 in product((0, 1), repeat=3):
         first, second = (1, 0) if swap else (0, 1)
         end_basis = matrix(SageZZ, [(2 * sign0 - 1) * target_basis.row(first), (2 * sign1 - 1) * target_basis.row(second)])
@@ -401,12 +385,6 @@ def binary_split_primitive_vector_classes(lattice: Lattices.ParentMethods, squar
     if not candidates:
         return ()
     generators = _binary_split_automorphisms(lattice)
-    # As in TwoDimIsotropic_OrbitRepresentative, traverse the full orbit
-    # under the null-line isometry generators, not just the initial list.
-    # The initial list is nevertheless exhaustive: leaving it is an error.
-    # The pinned algorithm acts by integral matrices on coordinate rows.
-    # Compute these matrices once, rather than repeatedly constructing
-    # lattice elements and evaluating morphisms at every orbit edge.
     actions = tuple(
         matrix(
             SageZZ,
@@ -467,11 +445,6 @@ def lorentzian_orthogonal_group_generators(lattice: Lattices.ParentMethods) -> t
         return (lattice.Isom(lattice)({label: negative}),)
     if int(lattice.rank()) == 2 and lattice.is_isotropic():
         return _binary_split_automorphisms(lattice)
-    # The orthogonal-group consumer needs quotient cells, cell stabilizers
-    # and one side pairing per facet orbit. It does not need the per-facet
-    # Schreier records retained by the richer public perfect-domain adapter.
-    # Use a separate cached traversal mode so the public complex keeps its
-    # complete domain data if another consumer requests it later.
     return perfect_complex(
         lattice, NONNEGATIVE_SQUARES, retain_facet_orbits=False
     ).full_orthogonal_group_generators()
@@ -479,15 +452,9 @@ def lorentzian_orthogonal_group_generators(lattice: Lattices.ParentMethods) -> t
 
 def lorentzian_isometry(source: Lattices.ParentMethods, target: Lattices.ParentMethods) -> LatticeIsometryMethods | None:
     r"""An isometry between two Lorentzian lattices, or None."""
-    # polyhedral_common@a55fcb7b, lorentzian_perfect.h:1897-1910:
-    # LORENTZ_TestEquivalenceMatrices_Reduced first compares
-    # INDEF_FORM_Invariant_NonDeg (rank, determinant, inertia). Use the
-    # actual invariant tuple rather than its hashed representation.
     if source.rank() != target.rank() or source.signature_pair() != target.signature_pair() or _gram_matrix(source).det() != _gram_matrix(target).det():
         return None
     if int(source.rank()) == 1:
-        # The rank-one integral isometry exists only for equal Gram entries;
-        # the invariant check above supplies precisely that condition.
         source_label = next(iter(source.module_generating_set()))
         target_label = next(iter(target.module_generating_set()))
         image = target.linear_combination({target_label: target.base_ring().one()})
@@ -497,11 +464,6 @@ def lorentzian_isometry(source: Lattices.ParentMethods, target: Lattices.ParentM
             return None
         if source.is_isotropic():
             return next(iter(_binary_split_isometries(source, target)), None)
-    # LORENTZ_TestEquivalenceMatrices_Reduced (lorentzian_perfect.h:1887-1975)
-    # traverses the complex of one form and tests each new cell against one
-    # perfect cell of the other. Isom(L, M) is empty exactly when Isom(M, L)
-    # is, so traverse whichever complex this session has already explored
-    # further and invert its witness.
     source_complex = perfect_complex(source, NONNEGATIVE_SQUARES)
     target_complex = perfect_complex(target, NONNEGATIVE_SQUARES)
     if target_complex.explored_cell_count() > source_complex.explored_cell_count():
@@ -643,13 +605,6 @@ class LorentzianPerfectCell:
         """
         expanded = matrix(SageQQ, [[1, *row] for row in self.rows])
         constraints = expanded.transpose()
-        # Pivot-column projection is injective on the row space. It keeps
-        # every ordered row relation, including the coefficients produced
-        # by GAP's SemiEchelonMatTransformation, while sending only a basis
-        # of the configuration constraints to NullspaceMat.
-        # Sage defaults to FLINT's multimodular elimination. Classical exact
-        # elimination avoids its cost on this short, wide constraint matrix;
-        # the rational reduced echelon form has the same pivot columns.
         pivots = constraints.echelon_form(algorithm="flint:classical").pivots()
         independent = constraints.matrix_from_columns(pivots)
         nullspace = _pinned_nullspace_matrix(independent)
@@ -670,9 +625,6 @@ class LorentzianPerfectCell:
         normalized_sign = 1 if int(positive) == 1 else -1
         if any(normalized_sign * square not in self.allowed_squares for square in squares):
             raise ValueError(f"a perfect cell may contain only vectors with normalized square in {self.allowed_squares}")
-        # Lorentzian.g:303-312 (LORENTZ_CheckCorrectnessVectorFamily):
-        # the augmented vectors (1,v) span an affine hyperplane of rank n.
-        # Both GetOnePerfect and DoFlipping certify this before returning.
         augmented = matrix(SageQQ, [[1, *row] for row in self.rows])
         if augmented.rank() != gram.nrows():
             raise ArithmeticError("a perfect-cell vector family must have augmented rank equal to the lattice rank")
@@ -696,10 +648,6 @@ class _CertifiedPerfectDomainOrbitAdjacency(PerfectDomainOrbitAdjacency):
             raise ValueError("a certified perfect-domain adjacency must lie in one ambient lattice")
         rows = matrix(SageQQ, face_rows)
         normal = vector(SageQQ, facet_normal_row)
-        # `face_rows` comes from the exact incidence key of this minimized
-        # H-facet, so its codimension and vanishing on these rays are certified
-        # when the incidence is built. Batch the remaining opposite-side
-        # check instead of constructing a Sage vector and dot product per ray.
         source_values = matrix(SageQQ, source._engine.rays_list()) * normal.column()
         target_rays = matrix(SageZZ, target._engine.rays_list()) * action
         neighbor_values = matrix(SageQQ, target_rays) * normal.column()
@@ -714,8 +662,6 @@ class _CertifiedPerfectDomainOrbitAdjacency(PerfectDomainOrbitAdjacency):
         inverse_action = action.inverse().change_ring(SageQQ)
         transformed_face_rows = rows * inverse_action
         if target.equation_covectors():
-            # The usual perfect-cell cones are full-dimensional. Preserve
-            # the exact equation test for a lower-dimensional target too.
             contained = all(
                 target._engine.contains(tuple(row))
                 for row in transformed_face_rows.rows()
@@ -806,17 +752,8 @@ class _ConfigurationPairings:
         *,
         cache_columns: bool = False,
     ) -> None:
-        # lorentzian_perfect.h:1212-1256 uses exact scalar products without
-        # a coefficient bound. Sage's integer matrices retain that contract
-        # for both configuration equivalence and perfect-form invariants.
-        # Configuration-invariant consumers already own a dense coordinate
-        # matrix; share it instead of copying the full n-by-r array again.
         self.rows = rows if isinstance(rows, Matrix_integer_dense) else matrix(SageZZ, rows)
         self.covectors = self.rows * gram.change_ring(SageZZ)
-        # Backtracking repeatedly asks for the same anchor columns while
-        # comparing partial configurations. Enable a small bounded cache only
-        # for that workload: streaming consumers such as perfect-form hashing
-        # visit each column once and must not retain full-length Python tuples.
         self._cache_columns = cache_columns
         self._column_cache: dict[int, tuple[int, ...]] = {}
         self._column_cache_limit = max(1, min(64, 250_000 // max(1, self.rows.nrows())))
@@ -833,11 +770,6 @@ class _ConfigurationPairings:
 
     def diagonal_blocks(self):
         """Yield exact diagonal Gram entries in bounded row blocks."""
-        # Compute the diagonal of the Gram matrix with FLINT-backed
-        # elementwise products, rather than one matrix-row extraction and dot
-        # product per configuration vector. Bound the temporary product by
-        # entry count: large configurations must not allocate another full
-        # copy of their coordinate matrix merely to obtain the diagonal.
         row_count, rank = self.rows.dimensions()
         block_size = max(1, min(1024, 100_000 // max(1, rank)))
         weights = matrix(SageZZ, rank, 1, [1] * rank)
@@ -849,9 +781,6 @@ class _ConfigurationPairings:
             yield tuple((products * weights).list())
 
     def column(self, index: int, *, cache: bool | None = None):
-        # The form is symmetric, so column j holds b(v_l, v_j) for every l.
-        # A one-column integer matrix selects Sage's FLINT multiplication;
-        # Matrix._matrix_times_vector_ instead builds and sums every column.
         use_cache = self._cache_columns if cache is None else cache
         cached = self._column_cache.get(index)
         if use_cache and cached is not None:
@@ -866,22 +795,11 @@ class _ConfigurationPairings:
         return result
 
     def blocks(self):
-        # ComputeInvariantPerfectForm streams pairings (lorentzian_perfect.h:
-        # 1223-1244). Multiply bounded row blocks using FLINT rather than
-        # issuing one matrix-vector multiplication per row. A 16-by-n block
-        # remains small for the 49,861-ray A7 configuration, while reducing
-        # Python/FLINT dispatches by a factor of sixteen.
-        # Bound the temporary exact matrix by entry count as well as row
-        # count: configurations larger than the A7 case must not turn a fixed
-        # row block into an unbounded memory allocation.
         block_size = _configuration_pairing_block_size(len(self))
         transposed_rows = self.rows.transpose()
         for start in range(0, len(self), block_size):
             stop = min(start + block_size, len(self))
             pairing_block = self.covectors.matrix_from_rows(range(start, stop)) * transposed_rows
-            # Export exact Python integers for the object-array arithmetic.
-            # Both representations are unbounded; lowering here avoids Sage
-            # scalar dispatch for every colour-code product and sum.
             values = np.fromiter(
                 map(int, pairing_block.list()), dtype=object,
                 count=pairing_block.nrows() * pairing_block.ncols(),
@@ -913,17 +831,7 @@ def _iter_owned_row_blocks(rows, block_size: int) -> Iterator[tuple[tuple[int, .
         yield block
 
 
-# The full weighted pairing graph has quadratic size even though an integral
-# isometry is determined by the images of a rank-sized basis. Large frozen
-# configurations use only intrinsic vertex colours here and retain exact
-# pairwise constraints in the basis-image search below.
 _PAIRING_GRAPH_REFINEMENT_LIMIT = 512
-# Sage's exact canonical-label search on the labelled pairing graph exhausts
-# the hosted runner already for the frozen 503-vector rank-seven A2+A2
-# covariance case.  The graph's edge-label encoding adds substantial
-# refinement state beyond its row count, so the former 512-row cutoff was too
-# high. Above this conservative bound, cell_transporter uses its complete
-# exact basis-image search and avoids constructing the graph.
 _PAIRING_GRAPH_CANONICAL_LABEL_LIMIT = 256
 
 
@@ -955,9 +863,6 @@ def _configuration_signature_multisets_match(
         signature = (colour, tuple(column[index] for column in target_columns))
         counts[signature] -= 1
         if counts[signature] < 0:
-            # Do not retain a second list of every row signature just to
-            # restore the reusable source counter. Recompute the already
-            # visited target prefix; mismatches typically terminate early.
             for previous_index in range(index + 1):
                 previous = (
                     target_colours[previous_index],
@@ -967,8 +872,6 @@ def _configuration_signature_multisets_match(
                 if counts[previous] == 0:
                     del counts[previous]
             return False
-    # Successful comparisons scan the target rows a second time to restore
-    # counts, trading O(n * rank) tuple construction for no O(n) side list.
     for index, colour in enumerate(target_colours):
         signature = (colour, tuple(column[index] for column in target_columns))
         counts[signature] += 1
@@ -995,9 +898,6 @@ def _packed_pairing_fibres(
 
 def _row_multiset(row, own_value: int) -> tuple[tuple[int, int], ...]:
     r"""The multiset of a pairing row's entries other than the vertex's own, as sorted (value, count)."""
-    # NumPy's unique/sort on object arrays is not an integral-arithmetic
-    # primitive.  Counter retains arbitrary-precision codes without casting
-    # them back to a fixed-width dtype; subtract exactly one self-pairing.
     counts = Counter(int(value) for value in row)
     counts[own_value] -= 1
     if counts[own_value] < 0:
@@ -1009,7 +909,6 @@ def _refined_signatures(pairings: _ConfigurationPairings, colours: tuple[int, ..
     r"""Each vertex's colour with the multiset of (pairing, neighbour colour), coded as pairing * modulus + colour."""
     if modulus <= 0 or len(colours) != len(pairings):
         raise ValueError("refinement requires one colour per configuration vector and a positive modulus")
-    # Keep both pairings and colour encodings in arbitrary-precision arithmetic.
     colour_array = np.fromiter(colours, dtype=object, count=len(colours))
     signatures = []
     for start, block in pairings.blocks():
@@ -1035,9 +934,6 @@ class LorentzianPerfectLocalBackend:
         if cell in cache:
             return cache[cell]
         dimension = int(cell.lattice.module_rank())
-        # PyNormaliz accepts immutable tuple rows directly. Passing the
-        # canonical configuration avoids duplicating all 49,861 ray rows as
-        # Python lists while Normaliz constructs its own exact cone input.
         cone = NmzCone(
             vertices=[(0,) * dimension + (1,)],
             cone=cell.rows,
@@ -1079,16 +975,6 @@ class LorentzianPerfectLocalBackend:
         if len(cell.rows) < 10_000:
             return RationalPolyhedralCones(cell.lattice).from_rays(cell.vector_configuration)
 
-        # PPL's generic V-to-H conversion is the current A7 bottleneck: its
-        # initial perfect configuration has 49,861 rays. Normaliz computes
-        # the exact dual description. Build the owned cone directly from its
-        # raw support covectors rather than first materializing Sage's full
-        # Polyhedron_normaliz inequality/equation objects and then converting
-        # those objects back into owned covectors.
-        # Request H- and equation-data from the same native cone. This avoids
-        # a second complete support-hyperplane query and a dense QQ copy of all
-        # ray rows solely to recover the linear span's annihilator. The raw
-        # coordinate rows are converted directly to the owned covectors below.
         hyperplanes, equations = self._normaliz_cell_h_presentation(
             cell, include_equations=True
         )
@@ -1102,13 +988,6 @@ class LorentzianPerfectLocalBackend:
         """Extract exact H-data directly in the cone's linear coordinates."""
         from sage.geometry.polyhedron.backend_normaliz import NmzCone, NmzResult
 
-        # Owned-cone construction needs both facets and linear equations, so
-        # reuse its native Normaliz cone instead of building a second one from
-        # the full ray configuration. Polyhedron_normaliz homogenizes the
-        # cone with the origin vertex, appending a constant coordinate to each
-        # H-row and the tautological inequality 1 >= 0; strip that coordinate
-        # and discard the zero-normal tautology in-place below. Group-only
-        # traversal needs no equations and keeps the lean direct-cone input.
         normaliz_cone = (
             self._normaliz_cell_cone(cell)
             if include_equations
@@ -1162,11 +1041,6 @@ class LorentzianPerfectLocalBackend:
         that it will never consume.
         """
         if not use_owned_cone:
-            # Orthogonal-group generation consumes exact facet incidences and
-            # flips them from the original ray configuration. It does not
-            # need the owned cone object, so read the raw Normaliz H-result
-            # directly and avoid constructing a PPL-side representation of
-            # the complete support-hyperplane family.
             hyperplanes, _equations = self._normaliz_cell_h_presentation(
                 cell, include_equations=False
             )
@@ -1179,20 +1053,12 @@ class LorentzianPerfectLocalBackend:
                     yield coordinates
             return
         if len(cell.rows) >= 1_000:
-            # The traversal's first nonboundary facet requires cell_cone for
-            # flipping. Re-querying Normaliz here creates a second complete
-            # support-hyperplane result while that owned cone is then built.
-            # Reuse its exact minimized H-family instead: it is already cached
-            # and is the same facet family, with covectors normalized only by
-            # a nonzero integral scale that does not change incidence zeros.
             covectors = self.cell_cone(cell).halfspace_covectors()
             for covector in covectors:
                 yield tuple(
                     int(covector(cell.lattice.module_generator(label))) for label in labels
                 )
             return
-        # Small owned cones are reused directly rather than querying Normaliz
-        # for a second H-presentation.
         for covector in self.cell_cone(cell).halfspace_covectors():
             yield tuple(
                 int(covector(cell.lattice.module_generator(label))) for label in labels
@@ -1230,20 +1096,6 @@ class LorentzianPerfectLocalBackend:
         constructing owned lattice elements.
         """
         if square == 0:
-            # Every generator of a certified perfect cell has nonnegative
-            # Lorentzian square. Verify that they also lie on a *single*
-            # future/past component, rather than assuming it of arbitrary
-            # user-constructed cells. A timelike sum S whose signed pairings
-            # with every generator are positive certifies that component.
-            #
-            # The future causal cone is strictly convex at each null ray:
-            # if null v = x+y with causal future x,y, the reverse
-            # Cauchy-Schwarz inequality gives q(x),q(y),b(x,y)>=0; from
-            # q(v)=0 all three vanish and x,y lie on the same null ray.
-            # Consequently EVERY null generator of this finitely generated
-            # cone is extreme, and every null extreme ray occurs among its
-            # generators. This proves exact completeness by one linear scan,
-            # without any polyhedral V/H conversion or facet enumeration.
             gram = _gram_matrix(cell.lattice)
             positive, negative = (int(value) for value in cell.lattice.signature_pair())
             sign = 1 if positive == 1 else -1
@@ -1275,20 +1127,11 @@ class LorentzianPerfectLocalBackend:
                             seen.add(reduced)
                             primitive.append(_ambient_element(cell.lattice, reduced))
                     return tuple(primitive)
-        # A high-rank cell with very few rays can nevertheless have an
-        # exponential number of facets: the 33-vector rank-17 source
-        # crosspolytope has 65,536. Building a PPL cone forces that dual
-        # description merely to extract its 32 primitive extreme rays.
-        # Use Normaliz's direct primal ExtremeRays query in high rank,
-        # just as for large configurations; its output is still exact.
         if len(cell.rows) < 1_000 and int(cell.lattice.module_rank()) < 8:
             rays = tuple(self.cell_cone(cell).primitive_rays())
             return rays if square is None else tuple(ray for ray in rays if int(ray.q()) == square)
         from sage.geometry.polyhedron.backend_normaliz import NmzCone, NmzResult
 
-        # Query the exact cone generators directly. Polyhedron_normaliz would
-        # first allocate V/H-representation objects for every ray and facet,
-        # although this caller only needs the integer extreme-ray rows.
         normaliz_cone = NmzCone(cone=cell.rows, subspace=())
         ray_rows = NmzResult(normaliz_cone, "ExtremeRays")
         del normaliz_cone
@@ -1313,7 +1156,6 @@ class LorentzianPerfectLocalBackend:
         normalized = _lorentzian_view(lattice)
         rng = Random(GENERATOR_SEED)
         direction = _positive_direction(normalized, rng)
-        # The search runs on coordinate rows; L and its normalized twist share them.
         critical = _search_initial_vectors(normalized, direction, allowed_squares)
         gram = _gram_matrix(normalized).change_ring(SageQQ)
         central = vector(SageQQ, direction)
@@ -1322,16 +1164,9 @@ class LorentzianPerfectLocalBackend:
         base_normal = vector(SageQQ, [-scalar, *(gram * central.column()).column(0)])
         while matrix(SageQQ, critical).rank() < int(lattice.module_rank()):
             expanded = matrix(SageQQ, [[1, *row] for row in critical])
-            # Lorentzian.g uses NullspaceMat(TransposedMat(EXT)); retain GAP's
-            # source-ordered row basis because each row feeds a separately
-            # normalized candidate direction in GetOneOutsideRay.
             nullspace = _pinned_nullspace_matrix(expanded.transpose())
-            # Lorentzian.g:1179-1188 applies RemoveFraction to each
-            # covector-derived direction separately before GetOneOutsideRay.
-            # Normalizing only the span basis globally changes the source's
-            # candidate rows and therefore its negative-vector search order.
             directions = _outside_ray_directions(nullspace, gram)
-            outside_direction = _negative_direction_in_span(normalized, directions, critical, base_normal)
+            outside_direction = _negative_direction_in_span(normalized, directions, critical, base_normal, rng)
             direction_covector = gram * outside_direction.column()
             critical_row = vector(SageQQ, critical[0])
             direction_scalar = (critical_row * direction_covector)[0]
@@ -1339,8 +1174,6 @@ class LorentzianPerfectLocalBackend:
             critical, flipped_normal, _test_direction, _max_scal = _kernel_flipping(
                 normalized, critical, base_normal, normal_direction, allowed_squares
             )
-            # Lorentzian.g:1194: normalize the returned supporting normal
-            # before the next wall-crossing step.
             base_normal = _source_remove_fraction(flipped_normal)
         return LorentzianPerfectCell(lattice, critical, allowed_squares)
 
@@ -1385,9 +1218,6 @@ class LorentzianPerfectLocalBackend:
         rank = int(gram.nrows())
         if rank < 2 or gram.ncols() != rank or gram != gram.transpose():
             return None
-        # Both source signature conventions occur in the public pipeline:
-        # AttackProfile twists (n,1) to (1,n) before perfect-cell induction.
-        # The moment certificate itself is independent of this twist.
         positive = tuple(i for i in range(rank) if gram[i, i] > 0)
         negative = tuple(i for i in range(rank) if gram[i, i] < 0)
         if len(positive) == 1 and len(negative) == rank - 1:
@@ -1404,7 +1234,6 @@ class LorentzianPerfectLocalBackend:
 
         rows = cell.rows
         if len(set(rows)) != len(rows):
-            # The position certificate is a set only for distinct rows.
             return None
         integral_rows = matrix(SageZZ, rows)
         moment = integral_rows.transpose() * integral_rows
@@ -1419,19 +1248,11 @@ class LorentzianPerfectLocalBackend:
         if direct_diagonal:
             column_frame = identity_matrix(SageZZ, rank)
         else:
-            # PARI's shortest-vector enumeration is exact but potentially
-            # expensive on a generic high-rank moment. Reserve the frame
-            # search for configurations with enough rows to amortize it;
-            # smaller cells retain the complete general transporter route.
-            # This is a dispatch choice, never a rejection of any symmetry.
             if len(rows) < 4 * rank:
                 return None
             from sage.libs.pari import pari
             from sage_indefinite_port.indefinite.indefinite_reduction import _source_subspace_completion_int
 
-            # All minimum vectors of a diagonal (a,cI) with a>c have
-            # norm c and consist of r-1 independent signed pairs. Check
-            # their number and orthogonality before an integral completion.
             upper = min(int(moment[i, i]) for i in range(rank))
             try:
                 minima = pari(moment).qfminim(upper)
@@ -1479,9 +1300,6 @@ class LorentzianPerfectLocalBackend:
         actions = []
 
         def admit(signed_action, coordinate_action) -> bool:
-            # If a proposed O(M) generator fails either the indefinite
-            # Gram test or full configuration membership, only the
-            # general algorithm can determine the stabilizer.
             action = column_frame * signed_action * inverse_frame
             if abs(action.det()) != 1:
                 raise ArithmeticError("an integral moment-frame action is not unimodular")
@@ -1629,16 +1447,10 @@ class LorentzianPerfectLocalBackend:
             "the cell stabilizer's generators were not computed with their row actions"
         )
         if not coordinate_rows:
-            # The unique action on the empty set is the empty permutation.
-            # Sage represents matrix(ZZ, ()) as 0-by-0, which cannot be
-            # multiplied by the nonempty ambient action matrix.
             return tuple(() for _generator in generators)
         point_matrix = matrix(SageZZ, coordinate_rows)
         permutations = []
         for action in actions:
-            # The rows of the action are g(e_i), retained by the stabilizer
-            # search that built g. Linearity therefore gives g(x) = x * action
-            # for every row of point_matrix.
             images = point_matrix * action
             try:
                 permutation = tuple(positions[tuple(int(entry) for entry in row)] for row in images.rows())
@@ -1656,13 +1468,6 @@ class LorentzianPerfectLocalBackend:
         retained as ray permutations; ``facet_orbits`` materializes the owned
         lattice isometries only for callers requiring categorical morphisms.
         """
-        # Work from the compact incidence keys rather than first expanding and
-        # caching a second complete collection of large frozenset incidences.
-        # This public result necessarily materializes each incidence and full
-        # ray permutation, but the intermediate word-orbit view is not needed.
-        # Do not cache the materialized result: it can contain one full ray
-        # permutation per facet, and retaining it after the caller has consumed
-        # it would defeat the bounded-memory traversal used to construct it.
         mask_orbits, generator_permutations = self._facet_orbit_transversal_masks(cell)
         ray_count = len(cell.rows)
         permutation_typecode = (
@@ -1671,10 +1476,6 @@ class LorentzianPerfectLocalBackend:
         def materialize_orbit(orbit):
             def materialize_element(item):
                 key, word = item
-                # Compose the Schreier word in packed storage. The public
-                # return type requires a full tuple per facet, but keeping all
-                # intermediate compositions as Python tuples multiplies the
-                # peak allocation by the word length.
                 permutation = array(permutation_typecode, range(ray_count))
                 for generator_index in _schreier_generator_indices(word):
                     generator = generator_permutations[generator_index]
@@ -1689,9 +1490,6 @@ class LorentzianPerfectLocalBackend:
                     if item is None:
                         raise ArithmeticError("a facet orbit entry was consumed more than once")
                     yield materialize_element(item)
-                    # The BFS orbit is private and has no further consumer.
-                    # Drop its key/Schreier-word references as each public
-                    # result is committed to the output tuple.
                     orbit[index] = None
 
             return tuple(consume_orbit())
@@ -1719,33 +1517,17 @@ class LorentzianPerfectLocalBackend:
         ray_count = len(cell.rows)
         labels = tuple(cell.lattice.module_generating_set())
         rank = len(cell.rows[0])
-        # Keep stabilizer permutation construction blockwise. Materializing
-        # both R^T and A^T R^T duplicates the entire 49,861-ray configuration
-        # as dense Sage matrices before any facet processing starts.
         permutation_block_size = _configuration_pairing_block_size(ray_count)
         generators = self.cell_stabilizer(cell)
         if not use_owned_cone and ray_count > _PAIRING_GRAPH_REFINEMENT_LIMIT:
-            # The stabilizer computation has finished using its dense
-            # row/covector matrices. They are useful again when comparing the
-            # flipped neighbor, but retaining both while building the packed
-            # ray permutations and Normaliz H-result needlessly raises the
-            # peak. Drop this one identity-LRU entry; the first subsequent
-            # transporter rebuilds it and then reuses it normally.
             invariant_cache = self.__dict__.get("_configuration_invariant_cache", {})
             cached = invariant_cache.get(id(cell))
             if cached is not None and cached[0] is cell:
                 del invariant_cache[id(cell)]
                 del cached
-        # The canonical configuration rows are already immutable tuples, so
-        # use them directly as dictionary keys rather than allocating a second
-        # 49,861-tuple copy of the full A7 ray configuration.
         positions = {row: index for index, row in enumerate(cell.rows)}
         if len(positions) != ray_count:
             raise ArithmeticError("a perfect-cell configuration contains repeated rays")
-        # Store ray-position permutations in packed unsigned words. A Python
-        # tuple uses an eight-byte pointer per ray, and these full permutations
-        # remain live throughout facet-orbit traversal. Choose a word wide
-        # enough for the largest possible position (ray_count - 1).
         permutation_typecode = (
             "H" if ray_count <= 2**16 else "I" if ray_count <= 2**32 else "Q"
         )
@@ -1769,18 +1551,10 @@ class LorentzianPerfectLocalBackend:
                     image_rows = (matrix(SageZZ, cell.rows[start:stop]) * action).rows()
                     permutation.extend(positions[tuple(row)] for row in image_rows)
                     del image_rows
-                # Keep the packed buffer: converting it back to a tuple here
-                # defeats the memory reduction while retaining both buffers
-                # briefly during conversion.
                 permutations.append(permutation)
             except KeyError as exc:
                 raise ArithmeticError("a cell-stabilizer generator does not preserve its rays") from exc
 
-        # Facet-key generation can dominate the live memory for a large
-        # configuration. Release the row-position index and the final loop
-        # temporaries before asking Normaliz for its H-result. The stabilizer
-        # tuple itself is cached by cell_stabilizer and deliberately remains
-        # available for the traversal's later categorical stabilizer query.
         if generators:
             del generator, action
         del positions
@@ -1793,11 +1567,6 @@ class LorentzianPerfectLocalBackend:
             )
             block_size = _configuration_pairing_block_size(ray_count)
             sparse_limit = _sparse_facet_complement_limit(ray_count)
-            # NmzResult("SupportHyperplanes") materializes Normaliz's complete
-            # exact H-result before its first row can be consumed. Delay the
-            # dense transposed ray matrix until that result exists, so it does
-            # not add another rank-by-ray allocation to Normaliz's peak while
-            # computing the full support-hyperplane list.
             covector_block = tuple(islice(covector_rows, block_size))
             if not covector_block:
                 return
@@ -1835,10 +1604,6 @@ class LorentzianPerfectLocalBackend:
                     elif incident_count <= sparse_limit:
                         key = (False, tuple(incident_positions))
                     else:
-                        # Store the smaller side as the bitset. Applying a
-                        # ray permutation visits each set bit, so this choice
-                        # reduces the orbit cost for facets incident to only a
-                        # small fraction of the 49,861 input rays.
                         store_nonincident = nonincident_count <= incident_count
                         support_bytes = bytearray((ray_count + 7) // 8)
                         for position, value in enumerate(pairing_row):
@@ -1847,39 +1612,18 @@ class LorentzianPerfectLocalBackend:
                         support_mask = int.from_bytes(support_bytes, "little")
                         key = support_mask if store_nonincident else (False, support_mask)
                     block_keys.append(key)
-                # Detach the block's compact keys before yielding any of them.
-                # Orbit traversal may do substantial work before asking for
-                # the next key; retaining the dense pairing matrix across that
-                # work overlaps its memory with the current Schreier orbit.
                 del pairing_block, pairing_row, nonincident_positions, incident_positions
-                # The primitive coordinate tuples have served their purpose
-                # once the keys are built; do not retain them while the
-                # consumer traverses an orbit for each yielded key.
                 del covector_block
                 yield from block_keys
                 del block_keys
                 covector_block = tuple(islice(covector_rows, block_size))
 
         if not use_owned_cone:
-            # Normaliz's Python API returns its complete support-hyperplane
-            # family as a list. If that list remains inside the facet-key
-            # generator while the quotient traversal runs, all not-yet-read
-            # H-rows overlap with the growing visited-facet set and Schreier
-            # orbit queue. Drain it now into exact incidence keys, then let
-            # the consumer mark values in this same dictionary as it visits
-            # them. This keeps the full H-result out of the long traversal
-            # phase without materializing the dense pairing graph. Canonical
-            # key objects are shared with the traversal state: dense integer
-            # bitsets can be several kilobytes each, so retaining a second
-            # equal object for every permuted facet is prohibitive.
             canonical_keys: dict[FacetMaskKey, FacetMaskKey | None] = {}
             for key in facet_keys():
                 canonical_keys.setdefault(key, key)
 
             def consume_keys() -> Iterator[FacetMaskKey]:
-                # Dict insertion order is Normaliz H-presentation order, so
-                # the canonical key table itself is the ordered key stream.
-                # Do not retain a parallel deque of one pointer per facet.
                 yield from canonical_keys
 
             return consume_keys(), tuple(permutations), canonical_keys
@@ -1903,9 +1647,6 @@ class LorentzianPerfectLocalBackend:
         """
         identity_word = None
         missing_key = object()
-        # The raw-H path already owns a canonical-key dictionary. Use its
-        # values as visitation marks instead of allocating a second full set
-        # of references to every (potentially multi-kilobyte) facet key.
         visited: set[FacetMaskKey] | None = set() if canonical_keys is None else None
         facet_count = 0
         for start in facet_keys:
@@ -1922,12 +1663,6 @@ class LorentzianPerfectLocalBackend:
                 canonical_keys[start] = None
                 start = canonical_start
             if not retain_words:
-                # Group-generator assembly only needs one facet from each
-                # orbit. Yield it before exploring the rest of the orbit, so
-                # the caller can flip the representative immediately. Then
-                # finish the exact orbit using a queue of keys alone: retaining
-                # a Schreier word per facet is needed by the full-domain API,
-                # but redundant for O(L) generators.
                 pending = deque([start])
                 yield [(start, identity_word)]
                 while pending:
@@ -1976,8 +1711,6 @@ class LorentzianPerfectLocalBackend:
                             continue
                         visited.add(image_mask)
                         orbit.append((image_mask, (element_word, generator_index)))
-            # Transfer the mutable BFS buffer to the caller rather than
-            # copying every orbit into a tuple while the list is still live.
             yield orbit
         if canonical_keys is None:
             assert visited is not None
@@ -2003,12 +1736,6 @@ class LorentzianPerfectLocalBackend:
         facet_keys, permutations, canonical_keys = self._facet_mask_data(
             cell, use_owned_cone=False
         )
-        # The iterator transfers ownership of each completed BFS list. Turning
-        # each list into a tuple here duplicates its pointer array at the peak
-        # where the full facet collection is retained, with no consumer needing
-        # tuple-specific operations on these private orbit buffers. The raw-H
-        # path's canonical map doubles as visited state, avoiding another full
-        # set of dense facet keys and keeping the owned cone lazy.
         return (
             self._iter_facet_mask_orbits(
                 facet_keys, permutations, canonical_keys=canonical_keys
@@ -2089,10 +1816,6 @@ class LorentzianPerfectLocalBackend:
         def materialize_orbit(orbit):
             def materialize_element(item):
                 nonincident_mask, word = item
-                # Apply the Schreier word only to the rank-sized basis rows.
-                # Materializing a full ray permutation for every facet costs
-                # O(number_of_facets * number_of_rays) integers; this public
-                # view needs only the basis images to recover each isometry.
                 image_positions = list(basis_positions)
                 for generator_index in _schreier_generator_indices(word):
                     permutation = generator_permutations[generator_index]
@@ -2124,23 +1847,11 @@ class LorentzianPerfectLocalBackend:
         nonincident = next((position for position in range(len(vectors)) if position not in facet), None)
         if nonincident is None:
             raise ValueError("a facet must omit at least one configuration vector")
-        # In a Lorentzian plane, either null ray is an actual boundary of the
-        # chosen positive cone, not a side shared with a second perfect cell.
-        # With null basis (u,v), the cone is {a u + b v : a,b >= 0}; crossing
-        # the face b=0 yields ab < 0 and leaves the admissible cone. Do not
-        # try the source's interior-facet flip across a boundary face.
         gram = _gram_matrix(normalized)
         if int(cell.lattice.module_rank()) == 2 and all(vector(SageZZ, vectors[position]) * gram * vector(SageZZ, vectors[position]) == 0 for position in facet):
             return None
         facet_positions = tuple(sorted(facet))
         selected = matrix(SageQQ, [vectors[position] for position in facet_positions])
-        # LORENTZ_DoFlipping uses GAP NullspaceMat(TransposedMat(ListIso{eInc})).
-        # A facet spans a codimension-one hyperplane. The nullspace is
-        # therefore one-dimensional and unchanged by replacing its many
-        # incident rays with any independent spanning subfamily. Select
-        # those rows exactly before the GAP call: the frozen large cells
-        # otherwise submit tens of thousands of dependent columns to
-        # NullspaceMat merely to obtain one normal direction.
         independent_positions = tuple(int(i) for i in selected.transpose().pivots())
         if len(independent_positions) != selected.ncols() - 1:
             raise ArithmeticError("a perfect-cell facet must span a codimension-one hyperplane")
@@ -2152,14 +1863,10 @@ class LorentzianPerfectLocalBackend:
         if direction.dot_product(outside) < 0:
             direction = -direction
         normal_direction = _source_remove_fraction(vector(SageQQ, [0, *direction]))
-        # Preserve the source affine-nullspace row and its normalization.
         base_normal = vector(SageQQ, cell.affine_nullspace_row)
         if vector(SageQQ, base_normal[1:]).dot_product(outside) <= 0:
             base_normal = -base_normal
         base_normal = _source_remove_fraction(base_normal)
-        # Lorentzian.g:1227 applies GAP Set to the incident configuration.
-        # The kernel receives a duplicate-free, lexicographically ordered set,
-        # not the original facet incidence ordering.
         critical = tuple(sorted({vectors[position] for position in facet_positions}))
         flipped, _normal, _direction, _max_scal = _kernel_flipping(
             normalized, critical, base_normal, normal_direction, cell.allowed_squares
@@ -2191,12 +1898,6 @@ class LorentzianPerfectLocalBackend:
         row_sum = vector(SageZZ, (sum(row[j] for row in cell.rows) for j in range(rows.ncols())))
         row_moment = rows.transpose() * rows
         if len(cell.rows) > _PAIRING_GRAPH_REFINEMENT_LIMIT:
-            # The moment matrix transforms by M_target = A^T M_source A.
-            # Hence each row vector r*G*M transforms by the same unimodular
-            # row action, and its content and norm are exact row colours.
-            # Compute them in bounded blocks to avoid a second full n-by-r
-            # matrix. These extra invariants are unnecessary for small inputs,
-            # whose complete pairing spectra are already computed below.
             moment_covectors = gram * row_moment
             moment_contents_list = []
             moment_norms_list = []
@@ -2215,19 +1916,8 @@ class LorentzianPerfectLocalBackend:
             moment_contents = tuple(moment_contents_list)
             moment_norms = tuple(moment_norms_list)
             del moment_contents_list, moment_norms_list, moment_covectors
-            # Every configuration isometry carries the total row sum to the
-            # target total row sum. Pairing each row with that sum is another
-            # exact linear-cost invariant for the coarse large-configuration
-            # colours.
             row_sum_covector = gram * row_sum.column()
             row_sum_pairings = rows * row_sum_covector
-            # The complete pairing-spectrum colour requires n(n-1)/2
-            # pairings. Coordinate content, Gram-covector divisibility,
-            # row-sum pairings, and moment-covector content/norm are exact
-            # linear-cost isometry invariants. Refine them by pairings with
-            # sums of their invariant colour classes when that adds at most
-            # sixteen extra coordinates; this preserves exactness while
-            # avoiding the quadratic pairing graph.
             spectra_list = []
             index = 0
             for norm_block in pairings.diagonal_blocks():
@@ -2258,10 +1948,6 @@ class LorentzianPerfectLocalBackend:
                     index = start + offset
                     spectra.append((int(norms[index]), gcd(*cell.rows[index]), _row_multiset(row, int(row[index]))))
             spectra = tuple(spectra)
-        # The nonzero Smith factors are invariant under right multiplication
-        # by an integral unimodular action. Taking the transpose keeps the
-        # invariant list bounded by the ambient rank rather than the number
-        # of configuration rows (which is 49,861 in the A7 consumer).
         smith_invariants = rows.transpose().elementary_divisors()
         row_positions = {row: index for index, row in enumerate(cell.rows)}
         distinct_rows = len(row_positions) == len(cell.rows)
@@ -2326,11 +2012,6 @@ class LorentzianPerfectLocalBackend:
         rank = int(source.lattice.module_rank())
         if rank != int(target.lattice.module_rank()):
             return () if all_images else None
-        # An integral transporter is unimodular.  Its congruence of the
-        # ambient Gram matrices preserves determinant and inertia, even
-        # when the configurations have identical pairing spectra.  Reject
-        # nonisometric ambient forms before constructing the potentially
-        # expensive coloured-configuration search.
         source_gram = _gram_matrix(source.lattice)
         target_gram = _gram_matrix(target.lattice)
         if source_gram.det() != target_gram.det() or source.lattice.signature_pair() != target.lattice.signature_pair():
@@ -2338,18 +2019,10 @@ class LorentzianPerfectLocalBackend:
         if not all_images:
             if source.lattice is target.lattice and source.rows == target.rows:
                 return source.lattice.Aut().identity()
-            # Equal configurations may arrive in different vertex orders or
-            # as distinct cell objects. Identity then transports the entire
-            # multiset, regardless of its size; do not enter the expensive
-            # exact basis-image search merely to rediscover that witness.
             if source_gram == target_gram:
                 if n <= _PAIRING_GRAPH_CANONICAL_LABEL_LIMIT:
                     same_configuration = Counter(source.rows) == Counter(target.rows)
                 else:
-                    # Large-cell transporters must not construct the two
-                    # complete Counter objects merely to try identity.
-                    # Cancel row multiplicities in one exact dictionary;
-                    # distinct rows and repeated rays are both supported.
                     remaining_rows = {}
                     for row in source.rows:
                         remaining_rows[row] = remaining_rows.get(row, 0) + 1
@@ -2364,19 +2037,12 @@ class LorentzianPerfectLocalBackend:
                 if same_configuration:
                     if source.lattice is target.lattice:
                         return source.lattice.Aut().identity()
-                    # Coordinate identity transports the complete multiset
-                    # between different parents with the same Gram form.
                     labels = tuple(source.lattice.module_generating_set())
                     target_labels = tuple(target.lattice.module_generating_set())
                     return source.lattice.Isom(target.lattice)(
                         {label: target.lattice.module_generator(target_label)
                          for label, target_label in zip(labels, target_labels, strict=True)}
                     )
-            # Try certified ambient basis symmetries before constructing the
-            # quadratic pairing data. This is a sufficient witness search,
-            # never a rejection criterion: a miss falls through to the full
-            # exact transporter. Component flips and integral reflections
-            # preserve the Gram form by construction.
             if source_gram == target_gram and n > _PAIRING_GRAPH_CANONICAL_LABEL_LIMIT:
                 target_counts = Counter(target.rows)
                 source_matrix = matrix(SageZZ, source.rows)
@@ -2384,9 +2050,6 @@ class LorentzianPerfectLocalBackend:
                     reflection for index in range(rank)
                     if (reflection := _integral_basis_reflection(source_gram, index)) is not None
                 )]
-                # The stabilizer seed search below already certifies these
-                # Gram-compatible coordinate swaps. Reuse that exact family
-                # for transporters between distinct cells as well.
                 for first in range(rank):
                     for second in range(first + 1, rank):
                         if source_gram[first, first] != source_gram[second, second]:
@@ -2401,9 +2064,6 @@ class LorentzianPerfectLocalBackend:
                 for action in candidates:
                     if action * source_gram * action.transpose() != target_gram:
                         raise ArithmeticError("a proposed basis symmetry failed Gram preservation")
-                    # Reject at the first missing/exhausted target row,
-                    # rather than allocating and counting an entire
-                    # transformed n-by-r matrix for every failed seed.
                     remaining = target_counts.copy()
                     for start in range(0, n, _configuration_pairing_block_size(n)):
                         stop = min(start + _configuration_pairing_block_size(n), n)
@@ -2417,8 +2077,6 @@ class LorentzianPerfectLocalBackend:
                             continue
                         break
                     else:
-                        # Equal source/target cardinality plus successful
-                        # cancellation certifies the full multiset exactly.
                         source_labels = tuple(source.lattice.module_generating_set())
                         target_labels = tuple(target.lattice.module_generating_set())
                         return source.lattice.Isom(target.lattice)({
@@ -2436,21 +2094,10 @@ class LorentzianPerfectLocalBackend:
                 source_family = source.vector_family
                 target_family = target.vector_family
                 return source.lattice.Isom(target.lattice).transporter(source_family, target_family)
-            # Retained full integral cell groups supply target orbits for
-            # the exact basis-image search at every configuration size.
-            # Large cells also use this search to avoid a complete pairing
-            # graph. Stop at the first fully certified integral witness.
             if self.cell_stabilizer.is_in_cache(source) and not self.cell_stabilizer.is_in_cache(target):
-                # Lorentzian.g:660-696 uses the target automorphism group.
-                # A processed representative already has its full group;
-                # search toward it and invert the resulting exact witness.
                 reverse = self.cell_transporter(target, source)
                 return None if reverse is None else ~reverse
         source_data = self._integral_configuration_invariants(source)
-        # Stabilizer generation is the hot path for perfect-cell automorphisms:
-        # source and target are literally the same configuration. Rebuilding
-        # its row matrix, Gram-covector matrix, invariant colours and Smith data
-        # twice only duplicates O(n * rank) exact storage and work.
         target_data = source_data if source is target else self._integral_configuration_invariants(target)
         (
             source_rows,
@@ -2472,12 +2119,6 @@ class LorentzianPerfectLocalBackend:
             target_distinct_rows,
             target_positions,
         ) = target_data
-        # For large configurations, certify equality of the row multisets by
-        # exact target-set membership when both inputs have distinct rows. An
-        # integral unimodular action is injective, so n distinct source rows
-        # landing in the n-element target set prove equality. This avoids
-        # building a second large Counter for every neighbor transporter.
-        # Preserve the multiset fallback for repeated-row configurations.
         use_position_certificate = generators_only or (
             n > _PAIRING_GRAPH_REFINEMENT_LIMIT
             and source_distinct_rows
@@ -2486,26 +2127,10 @@ class LorentzianPerfectLocalBackend:
         target_multiset = None if use_position_certificate else Counter(target.rows)
         if source_smith != target_smith:
             return () if all_images else None
-        # The second moment transforms by M_target = A^T M_source A for an
-        # integral unimodular transporter A, so its determinant is an exact
-        # basis-independent invariant. It is only rank-by-rank and rejects
-        # some incompatible configurations before the large image search.
         if source_moment.det() != target_moment.det():
             return () if all_images else None
-        # Congruence by an integral unimodular transporter also preserves
-        # the Smith invariant factors of the second-moment matrix. Equal
-        # determinants alone miss distinct integral congruence classes;
-        # these rank-sized factors reject such pairs before constructing
-        # auxiliary pairing columns or searching basis images.
         if source_moment.elementary_divisors() != target_moment.elementary_divisors():
             return () if all_images else None
-        # The auxiliary configuration form used by GetQmatrix (see
-        # fund_domain_vertices.h:146) is the inverse second moment.  If
-        # target_rows = source_rows*A, then M_t = A^T*M_s*A. Thus
-        # A*adj(M_t)*A^T = adj(M_s) for a unimodular A. Its diagonal
-        # and anchor pairings constrain every partial basis assignment,
-        # rather than waiting for the full moment certificate at a leaf.
-        # Keep the determinant-scaled form integral and its pairings lazy.
         source_auxiliary = _ConfigurationPairings(source_rows, source_moment.adjugate(), cache_columns=True)
         target_auxiliary = (
             source_auxiliary
@@ -2524,9 +2149,6 @@ class LorentzianPerfectLocalBackend:
                 for signature, norm in zip(target_spectra, target_auxiliary.diagonal(), strict=True)
             )
         )
-        # The row sum itself transforms by the same unimodular action. Its
-        # coordinate content and its norm in the ambient Gram form are exact
-        # invariants too, and cost only O(rank) arithmetic before backtracking.
         if gcd(*map(int, source_sum)) != gcd(*map(int, target_sum)):
             return () if all_images else None
         if source_sum.dot_product(source_gram * source_sum) != target_sum.dot_product(
@@ -2546,13 +2168,6 @@ class LorentzianPerfectLocalBackend:
             else tuple(colour_numbers[signature] for signature in target_spectra)
         )
 
-        # For moderate configurations, refine the two coloured,
-        # integral-weighted configuration graphs (the vertex-coloured Gram
-        # graph of LinPolytopeIntegral_Isomorphism_GramMat) by complete
-        # neighbour-colour distributions. Each refinement signature is an
-        # integral-isometry invariant; the partition only splits and reaches
-        # a fixed point. For larger configurations, the intrinsic colours
-        # above are retained without constructing the quadratic pairing graph.
         if n <= _PAIRING_GRAPH_REFINEMENT_LIMIT:
             while True:
                 modulus = len(set(source_colours) | set(target_colours))
@@ -2563,12 +2178,6 @@ class LorentzianPerfectLocalBackend:
                 refined_target_colours = tuple(refined_numbers[signature] for signature in target_refined)
                 if Counter(refined_source_colours) != Counter(refined_target_colours):
                     return () if all_images else None
-                # Refinement signatures contain the old colour, so no two old
-                # classes can merge. Once the number of classes stops growing,
-                # the partition is equitable and further refinement cannot
-                # split it. Comparing numerical colour IDs instead is wrong:
-                # canonical renumbering can permute IDs even when the partition
-                # has stabilized, potentially causing a renumbering cycle.
                 stable = len(refined_numbers) == len(set(source_colours) | set(target_colours))
                 source_colours, target_colours = refined_source_colours, refined_target_colours
                 if stable:
@@ -2577,34 +2186,13 @@ class LorentzianPerfectLocalBackend:
         buckets = {}
         for j, colour in enumerate(target_colours):
             buckets.setdefault(colour, []).append(j)
-        # Build each large colour fibre's hash table once. Re-hashing the
-        # 22k-member A7 isotropic fibre for every unassigned basis row and
-        # every recursion node is avoidable; copy the prebuilt set and remove
-        # already-used images instead.
         bucket_sets = {colour: set(indices) for colour, indices in buckets.items()}
-        # A partial isometry i -> j constrains every further basis image
-        # k -> l by the exact Gram pairing.
-        # Only images of the selected basis occur as anchors. Index their
-        # possible target neighbours by the exact pairing signature, and
-        # materialize a compatibility fibre only when backtracking needs it.
-        # Eagerly storing all (i,j,k) fibres costs cubic space in the
-        # configuration size even when the search rejects its first branch.
         compatible_images = {}
         target_neighbour_signatures = {}
-        # Each target anchor has the same exact pairing signature
-        # partition regardless of the source vertex assigned to it.
-        # Build its immutable fibres once; backtracking only intersects them.
-        # Each cached fibre/partition can contain O(n) indices. Bound both
-        # caches by total entry budget rather than a fixed number of anchors,
-        # otherwise the 49,861-vector A7 search can retain quadratic data.
         anchor_cache_limit = max(1, min(64, 250_000 // max(1, n)))
 
         if source_rows.rank() != rank or target_rows.rank() != rank:
             raise ArithmeticError("a perfect-cell vector configuration does not span its lattice")
-        # A rare spectrum minimizes the initial image search. Select the
-        # lexicographically first independent rows in that rarity ordering
-        # from one exact elimination, rather than recomputing the rank of
-        # every candidate prefix at every basis position.
         rarity_order = tuple(sorted(range(n), key=lambda i: (len(buckets[source_colours[i]]), i)))
         ordered_rows = source_rows.matrix_from_rows(rarity_order)
         basis = tuple(rarity_order[int(position)] for position in ordered_rows.transpose().pivots())
@@ -2615,49 +2203,20 @@ class LorentzianPerfectLocalBackend:
         source_sum_in_basis = vector(SageQQ, source_sum) * inverse_source_basis
         target_sum_rational = vector(SageQQ, target_sum)
 
-        # Any transporter carries the ordered source basis to an ordered
-        # target basis with the same lattice index. This determinant
-        # obstruction applies before constructing the candidate rational
-        # action, and is stronger than testing the Smith invariants of
-        # proper subsets alone.
         source_basis_index = abs(source_basis.det())
 
         source_labels = tuple(source.lattice.module_generating_set())
         target_labels = tuple(target.lattice.module_generating_set())
-        # Exact aggregate invariants of the complete row multiset. Every
-        # configuration transporter permutes rows, so it must carry their
-        # vector sum and second-moment matrix to the corresponding target
-        # aggregates. These rank-sized certificates cheaply reject a basis
-        # assignment before the O(n * rank) row-membership pass.
         source_submodule_invariants = {}
         target_submodule_invariants = {}
-        # Source subsets come from a fixed rank-sized basis, but target
-        # subsets range over the entire 49,861-row configuration. Bound both
-        # caches: the target search can visit arbitrarily many distinct
-        # subsets before finding a witness, and an unbounded dictionary would
-        # retain every failed branch's tuple keys and Smith factors.
         submodule_cache_limit = max(64, min(8_192, 250_000 // max(1, rank)))
-        # Smith data depend on the selected row subset, not its order.
-        # Cache proper partial spans; full-rank leaves instead receive
-        # the complete integral transporter certificate.
         stabilizer_elements: list[LatticeIsometryMethods] = []
-        # Each stabilizer generator's integral row action, x -> x * action,
-        # retained beside it so its permutation of the rays is one product.
         stabilizer_actions: list[Matrix_integer_dense] = []
         first_witness: LatticeIsometryMethods | None = None
         first_only = not all_images
-        # Lorentzian.g:660-696 supplies the target automorphism group to
-        # integral transporter search. A certified target subgroup suffices
-        # here: composing a witness with a target automorphism preserves its
-        # existence. Its pointwise stabilizer fixes all assigned images, so
-        # one next-image representative per orbit is sufficient.
         reduce_basis_images = generators_only or (first_only and target_distinct_rows)
         positions = source_positions if generators_only else target_positions
         if use_position_certificate:
-            # Reuse the row-position maps built with the invariant data. This
-            # avoids a separate set for distinctness followed by another full
-            # row-key dictionary here. Stabilizers use source positions;
-            # ordinary large-cell transporters use target positions.
             if len(positions) != n:
                 raise ArithmeticError("the exact row-position certificate requires distinct configuration vectors")
         if reduce_basis_images:
@@ -2665,15 +2224,6 @@ class LorentzianPerfectLocalBackend:
             subgroup = None
             gap_subgroup = None
             group_permutations = []
-            # Seed the exact stabilizer subgroup with integral reflections in
-            # the ambient basis vectors whenever they preserve this complete
-            # configuration. Each candidate is certified against the Gram
-            # form and every ray; since the action is injective and the row
-            # universe is finite of the same size, successful membership for
-            # every row proves exact set preservation. These seeds are valid
-            # subgroup elements, so the later pointwise-stabilizer quotient
-            # search remains complete while often starting with a substantial
-            # part of the visible root-system symmetry already generated.
             permutation_typecode = "I" if n <= 2**32 else "Q"
             candidate_actions = [
                 action
@@ -2681,9 +2231,6 @@ class LorentzianPerfectLocalBackend:
                 if (action := _integral_basis_reflection(target_gram, basis_index)) is not None
             ]
             candidate_actions.extend(_gram_component_sign_flips(target_gram))
-            # Basis transpositions are another cheap family of exact integral
-            # isometries. The row/column equality test avoids constructing a
-            # matrix unless the transposition preserves every Gram entry.
             for first in range(rank):
                 for second in range(first + 1, rank):
                     if target_gram[first, first] != target_gram[second, second]:
@@ -2701,9 +2248,6 @@ class LorentzianPerfectLocalBackend:
                         raise ArithmeticError("a Gram-row transposition failed its exact isometry certificate")
                     candidate_actions.append(action)
             if first_only and self.cell_stabilizer.is_in_cache(target):
-                # Retain the full integral subgroup of the source's GRP2,
-                # certified on the complete configuration. This group
-                # contains every cheap seed.
                 retained_permutations = self.cell_stabilizer_permutations(target)
                 if retained_permutations:
                     symmetric = SymmetricGroup(n)
@@ -2751,21 +2295,9 @@ class LorentzianPerfectLocalBackend:
                     stabilizer_elements.append(witness)
                     stabilizer_actions.append(action)
                 group_permutations.append(permutation)
-            # Construct the initial generated subgroup once, after all exact
-            # seed candidates have been certified. Rebuilding a degree-n
-            # permutation subgroup for each of the rank basis reflections
-            # repeats the same expensive Schreier setup on the 49,861-ray A7
-            # configuration without changing its generated subgroup.
-            # The empty generating family acts trivially. In that case
-            # constructing a degree-n GAP group (and its point stabilizers)
-            # has no mathematical effect on the image search. Delay that
-            # construction until there is a nonidentity certified action.
             if group_permutations:
                 subgroup = symmetric.subgroup(group_permutations)
                 gap_subgroup = libgap(subgroup)
-        # Pointwise stabilizers depend only on the generated subgroup version
-        # and the set of already assigned target positions. Reusing them across
-        # sibling search nodes avoids rebuilding the same GAP stabilizer chain.
         fixer_cache = {}
 
         def forced_sum_image(images):
@@ -2806,9 +2338,6 @@ class LorentzianPerfectLocalBackend:
                 return False
             return source_index, target_index
 
-        # AutomorphismPolytope.g:240-256 supplies both Qinv and LorMat to
-        # configuration isomorphism. Retain both forms in each joint prefix
-        # signature; their common determinant scaling was fixed above.
         def backtrack(images, source_columns, target_columns, certified_target_basis=None):
             nonlocal subgroup, gap_subgroup, first_witness, symmetric
             if first_witness is not None:
@@ -2821,9 +2350,6 @@ class LorentzianPerfectLocalBackend:
                 action = inverse_source_basis * target_basis
                 if any(entry.denominator() != 1 for entry in action.list()):
                     return None
-                # det(action) = det(target_basis)/det(source_basis), so the
-                # preceding equality of absolute determinants already proves
-                # unimodularity once the rational action is integral.
                 action = action.change_ring(SageZZ)
                 if action * target_gram * action.transpose() != source_gram:
                     return None
@@ -2832,10 +2358,6 @@ class LorentzianPerfectLocalBackend:
                 if action.transpose() * source_moment * action != target_moment:
                     return None
                 if use_position_certificate:
-                    # The exact row-position map certifies equality of the
-                    # full row multiset without allocating another Counter or
-                    # a second full n-by-r matrix at every completed basis
-                    # assignment. Keep transformed rows bounded.
                     permutation_images = [] if generators_only else None
                     block_size = _configuration_pairing_block_size(n)
                     for start in range(0, n, block_size):
@@ -2848,10 +2370,6 @@ class LorentzianPerfectLocalBackend:
                             if permutation_images is not None:
                                 permutation_images.append(position + 1)
                     if permutation_images is not None:
-                        # The identity action contributes no stabilizer
-                        # generator. In particular, a cell with trivial
-                        # stabilizer need not instantiate a degree-n
-                        # permutation parent merely to certify identity.
                         if all(image == index + 1 for index, image in enumerate(permutation_images)):
                             permutation = None
                         else:
@@ -2897,10 +2415,6 @@ class LorentzianPerfectLocalBackend:
                 forced_source, forced_target = forced_pair
                 if target_colours[forced_target] != source_colours[forced_source]:
                     return None
-                # The row-sum equation has already proved this is the only
-                # possible image for forced_source. Choose it immediately;
-                # constructing the other large colour fibres first would
-                # discard the exact information just computed.
                 basis_order = (forced_source, *(i for i in basis if i != forced_source))
             for i in basis_order:
                 if i in images:
@@ -2913,14 +2427,6 @@ class LorentzianPerfectLocalBackend:
                 for k, v in images.items():
                     key = (k, v, i)
                     if key not in compatible_images:
-                        # The target neighbour partition depends on the
-                        # image v alone, not on which source anchor k maps
-                        # to v. Reuse it across distinct partial assignments.
-                        # Packed unsigned arrays replace one Python set of
-                        # boxed row indices per pairing fibre; on the frozen
-                        # A7 configuration there are 49,861 indices per
-                        # anchor, so frozenset-of-int storage dominates the
-                        # actual exact pairing values by a large factor.
                         if v not in target_neighbour_signatures:
                             index_typecode = "I" if n <= 2**32 else "Q"
                             fibres = {}
@@ -2940,9 +2446,6 @@ class LorentzianPerfectLocalBackend:
                             compatible_images.pop(next(iter(compatible_images)))
                     fibre = compatible_images[key]
                     if admissible_images is None:
-                        # A pairing fibre is often far smaller than the raw
-                        # colour class. Start from that packed fibre rather
-                        # than allocating a set for all 22k A7 isotropic rays.
                         if len(fibre) < len(bucket_sets[source_colours[i]]):
                             admissible_images = set(fibre)
                         else:
@@ -2963,26 +2466,12 @@ class LorentzianPerfectLocalBackend:
                     candidates_for_choice = candidates
             if choice is None or candidates_for_choice is None:
                 raise ArithmeticError("basis-image search lost an unassigned basis vector")
-            # Let H be the subgroup already generated by exact integral
-            # witnesses. For a partial assignment a, its pointwise
-            # stabilizer H_a acts on the admissible next images. Composing
-            # a complete transporter with an element of H_a does not alter
-            # any previously assigned basis image. Therefore just one
-            # representative of each H_a-orbit of next images is needed
-            # to generate the full stabilizer together with H.
-            #
-            # H grows when a new witness is found. Recompute the orbit
-            # representatives when its generator count changes, so the
-            # search can reduce previously pending sibling branches too.
             version = -1
             admissible = set(candidates_for_choice)
             next_source_columns = None
             source_signature_counts = None
             for j in candidates_for_choice:
                 if reduce_basis_images:
-                    # A witness found in an earlier sibling can enlarge H.
-                    # The current sibling list was fixed before that
-                    # discovery, so recompute the H_a-orbit partition.
                     if version != len(group_permutations):
                         if subgroup is None:
                             orbit_minima = {candidate: candidate for candidate in admissible}
@@ -2990,10 +2479,6 @@ class LorentzianPerfectLocalBackend:
                             fixer_key = (len(group_permutations), tuple(sorted(images.values())))
                             fixer = fixer_cache.get(fixer_key)
                             if fixer is None:
-                                # Fixing an ordered tuple is precisely the
-                                # intersection of its point stabilizers.
-                                # One GAP OnTuples call replaces a chain of
-                                # degree-n Schreier stabilizer computations.
                                 fixer = libgap.Stabilizer(
                                     gap_subgroup,
                                     libgap([position + 1 for position in fixer_key[1]]),
@@ -3016,32 +2501,13 @@ class LorentzianPerfectLocalBackend:
                     if orbit_minima[j] != j:
                         continue
                 images[choice] = j
-                # This is a necessary condition for any ambient isometry,
-                # including at intermediate nodes of the basis search.
                 if any(target_pairings[j, images[k]] != source_pairings[choice, k] for k in images if k != choice):
                     del images[choice]
                     continue
-                # The Smith invariants of every partial span are preserved
-                # by a unimodular ambient transformation. This is an exact
-                # integral obstruction, not a cutoff on the finite search.
                 selected = tuple(sorted(images))
-                # At full rank the absolute determinant is the lattice
-                # index of the selected image basis. Reject a different
-                # index before constructing its Smith normal form or the
-                # rational transporter. This is precisely the determinant
-                # obstruction checked again at the completed leaf.
                 if len(selected) == rank:
-                    # The leaf performs the stronger complete certificate:
-                    # integrality, unimodularity, Gram preservation and
-                    # equality of the entire vector multiset. Smith forms
-                    # at full rank are redundant after the determinant
-                    # check, and can dominate the cost of each leaf.
                     target_basis_integral = target_rows.matrix_from_rows([images[i] for i in basis])
                     if abs(target_basis_integral.det()) == source_basis_index:
-                        # Extend signatures in basis-assignment order. Source
-                        # and target use the same sequence of assigned pairs,
-                        # so no sorting by source index is needed for this
-                        # exact multiset comparison.
                         if next_source_columns is None:
                             source_column = source_pairings.column(choice)
                             next_source_columns = source_columns + (source_column, source_auxiliary.column(choice))
@@ -3059,10 +2525,6 @@ class LorentzianPerfectLocalBackend:
                             next_target_columns,
                             source_signature_counts=source_signature_counts,
                         ):
-                            # The parent frame otherwise retains its
-                            # 49,861-entry source signature counter throughout
-                            # the recursive search. Rebuild it only if another
-                            # sibling survives the exact filters.
                             child_source_columns = next_source_columns
                             source_signature_counts = None
                             next_source_columns = None
@@ -3071,10 +2533,6 @@ class LorentzianPerfectLocalBackend:
                                 return first_witness
                     del images[choice]
                     continue
-                # The chosen source rows are linearly independent. Every
-                # rational isometry preserves their rank, so dependent
-                # target rows cannot extend to a transporter. Check this
-                # exact obstruction before computing Smith invariants.
                 target_selected = tuple(sorted(images[i] for i in selected))
                 target_partial = target_rows.matrix_from_rows(target_selected)
                 if target_partial.rank() != len(selected):
@@ -3089,9 +2547,6 @@ class LorentzianPerfectLocalBackend:
                     if len(target_submodule_invariants) > submodule_cache_limit:
                         target_submodule_invariants.pop(next(iter(target_submodule_invariants)))
                 if source_submodule_invariants[selected] == target_submodule_invariants[target_selected]:
-                    # Extend exact per-row signatures only after the cheaper
-                    # rank and Smith obstructions have passed. The shared
-                    # assignment order keeps source/target coordinates aligned.
                     if next_source_columns is None:
                         source_column = source_pairings.column(choice)
                         next_source_columns = source_columns + (source_column, source_auxiliary.column(choice))
@@ -3120,9 +2575,6 @@ class LorentzianPerfectLocalBackend:
 
         backtrack({}, (), ())
         if generators_only and not self.cell_stabilizer.is_in_cache(source):
-            # A direct all-image query after the cell stabilizer was cached
-            # must not replace the row actions associated with its retained
-            # (possibly Schreier-reduced) generating family.
             self.__dict__.setdefault("_stabilizer_actions", {})[source] = tuple(stabilizer_actions)
         return first_witness if first_only else tuple(stabilizer_elements)
 
@@ -3178,27 +2630,16 @@ class LorentzianPerfectComplex:
         if representatives is None or len(self._traversal_processed) == len(representatives):
             return ()
         backend = self.local_backend()
-        # LatticeDelaunays.g:125-145 selects the *smallest unprocessed*
-        # Delaunay cell by its number of vertices, breaking ties by insertion
-        # order. It does not expand the representatives in FIFO order.
         source_position = min(
             (index for index in range(len(representatives)) if index not in self._traversal_processed),
             key=lambda index: (len(representatives[index].rows), index),
         )
         source = representatives[source_position]
         new_representatives: list[LorentzianPerfectCell] = []
-        # lorentzian_perfect.h:1433-1452 sends every cell to
-        # DualDescriptionRecordFullDim. POLY_Heuristics.h:320-328 chooses
-        # direct enumeration or adjacency decomposition from rank, incidence,
-        # group order and recursion depth inside orbit_representatives.
         generator_permutations, facet_orbits = backend._facet_mask_orbits_via_walk(
             source, retain_words=self._retain_facet_orbits
         )
         source_id = id(source)
-        # Side-pairing witnesses are only queried for actual adjacencies, so
-        # retain the Schreier words for those facet orbits alone. Yielding one
-        # orbit at a time avoids keeping a second full decomposition alive
-        # while neighbors are constructed; boundary-face orbits are discarded.
         if self._retain_facet_orbits:
             self._traversal_facet_orbits[source_id] = {}
             self._traversal_facet_generators[source_id] = generator_permutations
@@ -3206,7 +2647,6 @@ class LorentzianPerfectComplex:
             facet = _facet_incidence(orbit[0][0], len(source.rows))
             neighbor = backend.flip_across(source, facet)
             if neighbor is None:
-                # A boundary face has no adjacent perfect cell or side pairing.
                 continue
             target = None
             transporter = None
@@ -3225,13 +2665,6 @@ class LorentzianPerfectComplex:
                 transporter = self.lattice().Aut().identity()
             if transporter is None:
                 raise ArithmeticError("a quotient-cell adjacency has no transporter to its selected target representative")
-            # LatticeDelaunays.g:145-176 records one adjacency for each
-            # stabilizer orbit of facets, not an adjacency for every facet.
-            # The other facets are carried to the selected one by the cell
-            # stabilizer, whose generators are already retained separately.
-            # Recording every orbit member would replicate the same quotient
-            # edge and its side pairing, with an expensive polyhedral witness
-            # check for each copy.
             if self._retain_facet_orbits:
                 self._traversal_facet_orbits[source_id][facet] = orbit
             self._traversal_adjacencies.append(LorentzianCellAdjacency(source, facet, target, transporter))
@@ -3245,10 +2678,6 @@ class LorentzianPerfectComplex:
     def isometry_to(self, target: LorentzianPerfectComplex) -> LatticeIsometryMethods | None:
         if self.allowed_squares() != target.allowed_squares():
             raise ValueError("an isometry of perfect-domain complexes must preserve the prescribed normalized-norm locus")
-        # An integral isometry preserves the rank, inertia and determinant.
-        # Check these before either complex starts its potentially expensive
-        # perfect-domain enumeration; they are necessary even when the
-        # configuration hash happens to coincide.
         source_gram = _gram_matrix(self.lattice())
         target_gram = _gram_matrix(target.lattice())
         if source_gram.nrows() != target_gram.nrows() or source_gram.det() != target_gram.det() or self.lattice().signature_pair() != target.lattice().signature_pair():
@@ -3360,11 +2789,6 @@ def _perfect_form_hash_key(
     mandatory on every match.
     """
     if backend is not None and len(cell.rows) > _PAIRING_GRAPH_REFINEMENT_LIMIT:
-        # The large-cell transporter needs exactly the same norm-only colour
-        # and Smith invariants as this traversal bucket. Reuse that backend's
-        # identity cache instead of constructing the dense row/covector
-        # matrices and computing both invariants a second time. The cache then
-        # also serves the subsequent stabilizer/transporter operation.
         _rows, _pairings, spectra, smith_invariants, _row_sum, _row_moment, _distinct_rows, _positions = backend._integral_configuration_invariants(cell)
         diagonal = Counter(signature[0] for signature in spectra)
         vector_contents = tuple(sorted(Counter(signature[1] for signature in spectra).items()))
@@ -3387,10 +2811,6 @@ def _perfect_form_hash_key(
         for start, block in pairings.blocks():
             for offset, row in enumerate(block):
                 i = start + offset
-                # The pinned loop counts each unordered pair once, without sorting
-                # or retaining an array of Python scalar objects. Bounded row
-                # blocks reduce the FLINT dispatch count while keeping the exact
-                # n-by-n Gram matrix unmaterialized.
                 off_diagonal.update(int(row[j]) for j in range(i + 1, len(pairings)))
     smith_invariants = tuple(int(entry) for entry in pairings.rows.transpose().elementary_divisors())
     if len(cell.rows) <= _PAIRING_GRAPH_REFINEMENT_LIMIT:
@@ -3399,10 +2819,6 @@ def _perfect_form_hash_key(
             sorted(Counter(gcd(*pairings.covectors.row(index)) for index in range(len(pairings))).items())
         )
     else:
-        # Row content and Gram-covector divisibility are linear-cost exact
-        # invariants. Their gcd reductions are cheap for fixed ambient rank;
-        # unlike the omitted off-diagonal histogram, they do not scale
-        # quadratically with the number of configuration vectors.
         vector_contents = tuple(sorted(Counter(gcd(*map(int, row)) for row in cell.rows).items()))
         divisibilities = tuple(
             sorted(
@@ -3430,8 +2846,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
     representative of the neighbour's orbit, the neighbour itself as the image of that
     representative, the facet they share, and the isometry carrying the representative onto it.
     """
-    # Decode the frozen #33 historical selector at its sole entry point;
-    # the actual algorithm receives a mathematical norm locus.
     if mode == "total":
         allowed_squares = NONNEGATIVE_SQUARES
     elif mode == "isotropic":
@@ -3442,33 +2856,14 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
     backend = complex_.local_backend()
     cones = RationalPolyhedralCones(lattice)
     cells = complex_.quotient_cells()
-    # Construct each owned cone only when its facet incidences are processed.
-    # Eager construction runs Normaliz's complete support-hyperplane algorithm
-    # for every quotient cell before releasing any per-cell native temporaries.
-    # Keep the resulting owned cones for the later adjacency consumers.
     cell_cones = {}
-    # A supporting facet is the zero section of its defining covector.
-    # Reuse the source cell's H-presentation for every member of its
-    # stabilizer orbit instead of recomputing a V-to-H representation.
-    # Only quotient-adjacency representatives need stored normals. The
-    # traversal already carries exact Schreier words for every facet in each
-    # adjacency orbit, so retaining a covector for every orbit member is
-    # redundant O(number-of-facets * rank) owned data.
     facet_covectors_by_incidence = {}
     facet_keys_by_cell = {}
-    # Every quotient cell is represented in this same ambient lattice; reuse
-    # its canonical coordinate labels instead of rebuilding the identical
-    # generator tuple once per cell.
     labels = tuple(lattice.module_generating_set())
     for cell in cells:
         cell_cone = backend.cell_cone(cell)
         cell_cones[id(cell)] = cell_cone
         ray_count = len(cell.rows)
-        # The upstream Lorentzian perfect algorithm computes one facet per
-        # stabilizer orbit (lorentzian_perfect.h::f_adj); the Python traversal
-        # has already retained those exact orbit representatives and words.
-        # Keep compact incidence keys for duplicate validation, but retain
-        # covectors solely for representatives used by quotient adjacencies.
         representative_keys = {
             orbit[0][0]
             for orbit in complex_._traversal_facet_orbits.get(id(cell), {}).values()
@@ -3481,23 +2876,8 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
         seen_incidence_keys = set()
         boundary_facet_keys = set()
         by_incidence = {}
-        # The owned cone is already required and retained above. Re-querying
-        # Normaliz for raw facets would materialize a second complete H-list;
-        # reuse its exact minimized covectors while keeping incidence pairing
-        # blockwise, so no full facet-by-ray matrix is constructed.
         covectors = cell_cone.halfspace_covectors()
         covector_at = covectors.ranking_map().inverse()
-        # IndexedSymbolicFunctionSet.__getitem__ rebuilds this inverse on
-        # every call. Retain its owned unranking map once for the whole cell;
-        # Python slicing is not part of that indexed-family interface.
-        # The cone's stored H-presentation already is the minimized facet
-        # family. `facet_covectors()` constructs every facet cone merely to
-        # recover these same normals, which is prohibitively expensive on
-        # high-facet cells.
-        # Evaluate bounded blocks of exact covectors against the entire ray
-        # matrix. Constructing the full facet-by-rank H matrix before pairing
-        # retains another dense allocation proportional to the facet count.
-        # Build each coordinate block directly from its owned covectors.
         block_size = _configuration_pairing_block_size(ray_count)
         ray_transpose = None
         pairing_block = None
@@ -3510,18 +2890,11 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
         for block_index, covector_block in covector_blocks:
             start = block_index * block_size
             stop = min(start + block_size, len(covectors))
-            # Delay the rank-by-ray transpose until a nonempty facet block is
-            # available; an empty H-presentation needs no ray matrix.
             if ray_transpose is None:
                 ray_transpose = matrix(
                     SageZZ, len(labels), ray_count,
                     lambda i, j, cell=cell: cell.rows[j][i],
                 )
-            # Bind only the current covector block.
-            # Materialize only this bounded block through the owned unranking
-            # map, reusing its inverse instead of rebuilding it per covector.
-            # Every owned halfspace covector is primitive integral data in
-            # the lattice dual, so exact incidence needs no QQ coercion.
             halfspace_block = matrix(
                 SageZZ,
                 len(covector_block),
@@ -3534,9 +2907,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
             del halfspace_block
             for offset in range(stop - start):
                 nonincident_mask = 0
-                # Enumerate the row directly rather than allocating a list of
-                # all nonincident positions; dense facet complements can make
-                # that list large. The temporary row view is consumed inline.
                 for position, pairing in enumerate(pairing_block.row(offset)):
                     if pairing:
                         nonincident_mask |= 1 << position
@@ -3549,27 +2919,12 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 if key in representative_keys:
                     by_incidence[key] = covector_block[offset]
                 elif key not in adjacency_facet_keys:
-                    # Boundary facets have no side-pairing orbit retained by
-                    # the quotient traversal. Keep only their compact keys;
-                    # all nonboundary keys are already owned by Schreier orbits.
                     boundary_facet_keys.add(key)
-            # Release the completed dense pairing block before the next one.
-            # Drop the tuple as well: assignment to the next block would
-            # otherwise build its replacement while this previous block is
-            # still referenced, briefly doubling peak slice memory.
             del pairing_block, covector_block
-        # Release the transposed configuration and covector iterator after
-        # the final incidence block, before adjacency construction begins.
-        # The loop deletes ``covector_block`` on every nonempty iteration;
-        # deleting it again here raises UnboundLocalError on every nonempty
-        # H-presentation. ``pairing_block`` is likewise already unbound.
         del ray_transpose, covectors, covector_at
         if set(by_incidence) != representative_keys:
             raise ArithmeticError("a quotient-adjacency facet has no defining covector in its source cone")
         facet_covectors_by_incidence[id(cell)] = by_incidence
-        # Do not retain a second full set of every facet key: the quotient
-        # traversal already owns every nonboundary orbit key. Only boundary
-        # facets need a separate retained set for the later completeness test.
         facet_keys_by_cell[id(cell)] = boundary_facet_keys
         del seen_incidence_keys, adjacency_facet_keys
     ambient_labels = tuple(lattice.module_generating_set())
@@ -3577,10 +2932,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
     dual_labels = tuple(ambient_dual.module_generating_set())
     ambient_gram = _gram_matrix(lattice)
     neighbor_cache = {}
-    # Containment checks need a target's H-coordinate matrix only while one
-    # adjacency is certified. Keeping one dense matrix per quotient cell
-    # duplicates every owned cone's H-presentation across the whole traversal.
-    # Retain only the most recently requested target matrix.
     target_halfspace_cache_key = None
     target_halfspace_cache = None
     common_face_cache = {}
@@ -3590,10 +2941,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
     adjacencies = []
     paired_facets = {id(cell): set() for cell in cells}
     for adjacency in complex_.adjacencies():
-        # The GAP quotient (LatticeDelaunays.g:147-171) retains only one
-        # edge per facet orbit.  The preamble's complete domain object also
-        # requires a witness for each actual facet.  Recover those witnesses
-        # using the Schreier transversal already computed for this orbit.
         orbit = complex_._traversal_facet_orbits[id(adjacency.source)][adjacency.facet]
         generator_permutations = complex_._traversal_facet_generators[id(adjacency.source)]
         transporter_action = matrix(
@@ -3603,9 +2950,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
         source_key = id(adjacency.source)
         if source_key not in source_basis_data:
             source_rows = matrix(SageQQ, adjacency.source.rows)
-            # Pivot columns of the transpose select independent original
-            # rows in one exact elimination, instead of recomputing rank for
-            # every candidate prefix of the extreme-ray family.
             basis_positions = list(source_rows.transpose().pivots())
             if len(basis_positions) != len(ambient_labels):
                 raise ArithmeticError("a source perfect-cell configuration does not span the ambient lattice")
@@ -3614,11 +2958,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
         source_all_ray_mask = (1 << len(adjacency.source.rows)) - 1
         for incident_mask, symmetry_word in orbit:
             incident = _facet_incidence(incident_mask, len(adjacency.source.rows))
-            # In row coordinates g(v)=vM. A covector column a cutting out
-            # a>=0 on the target becomes M^{-1}a on its image. Since g is
-            # integral unimodular, the transformed H-data remain integral.
-            # This exact transformation avoids a new V-to-H conversion for
-            # every member of a facet-stabilizer orbit.
             image_positions = list(basis_positions)
             generator_indices = []
             node = symmetry_word
@@ -3633,18 +2972,11 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
             if any(entry.denominator() != 1 for entry in symmetry_action.list()):
                 raise ArithmeticError("a Schreier stabilizer permutation does not induce an integral lattice action")
             symmetry_action = symmetry_action.change_ring(SageZZ)
-            # In row coordinates, symmetry * transporter acts by the product
-            # M_transporter M_symmetry. The compact Schreier word determines
-            # the exact integral action on the selected basis; check a
-            # nontrivial Schreier element in each orbit against the owned map.
             action = transporter_action * symmetry_action
             if symmetry_action * ambient_gram * symmetry_action.transpose() != ambient_gram or abs(symmetry_action.det()) != 1:
                 raise ArithmeticError("a Schreier stabilizer permutation does not induce an integral lattice isometry")
             if action * ambient_gram * action.transpose() != ambient_gram or abs(action.det()) != 1:
                 raise ArithmeticError("a Schreier side-pairing action is not an integral lattice isometry")
-            # The Schreier word determines the exact action matrix.
-            # Defer the owned categorical isometry until a caller requests the
-            # side pairing, rather than constructing one for every orbit facet.
             target_to_neighbour_factory = (
                 lambda symmetry_action=symmetry_action, transporter=adjacency.transporter, lattice=lattice:
                 _owned_isometry_from_row_matrix(lattice, symmetry_action) * transporter
@@ -3673,11 +3005,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 if action == identity_action:
                     neighbor = target_cone
                 else:
-                    # Transport the target's minimized H-presentation by
-                    # M^{-1} on covector columns (the row action is x -> xM).
-                    # This expensive H-to-V conversion is deferred until a
-                    # consumer actually asks for the concrete neighbor cone;
-                    # the traversal certificate below needs only exact rays.
                     inverse_action = action.inverse().change_ring(SageQQ)
 
                     def transport_covector(covector):
@@ -3705,8 +3032,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                     )
                 neighbor_cache[action_key] = neighbor
                 return neighbor
-            # The Schreier orbit records the exact source facet incidence;
-            # its cached supporting covector cuts out that face.
             source_ray_count = len(adjacency.source.rows)
             incident_mask = sum(1 << position for position in incident)
             facet_key = _facet_complement_key(
@@ -3716,10 +3041,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 representative_normal = facet_covectors_by_incidence[id(adjacency.source)][orbit[0][0]]
             except KeyError as exc:
                 raise ArithmeticError("a quotient-adjacency facet has no defining covector in its source cone") from exc
-            # The stored normal belongs to the orbit representative. Transport
-            # it to this Schreier facet using the same exact row action that
-            # transports its ray basis: for x -> xM, covectors transform by
-            # M^{-1}. This is why only representative normals need be retained.
             if symmetry_word is None:
                 facet_normal = representative_normal
             else:
@@ -3740,14 +3061,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
             facet_normal_row = vector(
                 SageQQ, (_rational(facet_normal.to_vector()(label)) for label in ambient_labels)
             )
-            # Membership in this dictionary is itself the exact incidence
-            # certificate: its keys were computed by evaluating every stored
-            # H-covector on every extreme ray and checked to have codimension
-            # one above. Repeating that full ray scan for each Schreier member
-            # is quadratic in the number of facets and adds no information.
-            # Retain the exact extreme-ray incidence as the face certificate.
-            # The shared face cone is built below from the source's existing
-            # H-presentation and this facet's supporting covector.
             face_rows = tuple(adjacency.source.rows[position] for position in sorted(incident))
 
             face_key = (id(adjacency.source), incident)
@@ -3755,11 +3068,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
             def common_face_factory(face_key=face_key, source_cone=cell_cones[id(adjacency.source)], facet_normal=facet_normal):
                 cached = common_face_cache.get(face_key)
                 if cached is None:
-                    # The facet is already given by this exact supporting
-                    # covector. Intersect the existing H-presentation rather
-                    # than converting its known rays through a fresh V/H
-                    # polyhedron; every Schreier representative of this face
-                    # shares the resulting owned cone.
                     cached = source_cone.face_on_covector(facet_normal)
                     common_face_cache[face_key] = cached
                 return cached
@@ -3778,27 +3086,13 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 )
             )
             paired_facets[id(adjacency.source)].add(facet_key)
-    # The target H-coordinate matrix is needed only while constructing and
-    # certifying adjacencies. Do not keep the final dense cache alive during
-    # stabilizer assembly and traversal-object construction.
     del target_halfspace_cache, target_halfspace_cache_key
     cones_by_position = tuple(cell_cones[id(cell)] for cell in cells)
-    # The index set is the actual cone objects, but their source cells are
-    # already known by identity. Searching the cone family with ``index``
-    # invokes polyhedral equality repeatedly and can turn stabilizer assembly
-    # quadratic in the number of quotient cells.
     cell_by_cone_identity = {id(cone): cell for cell, cone in zip(cells, cones_by_position, strict=True)}
     stabilizers = finite_indexed_family(
         finite_ordered_set(cones_by_position),
         lambda cone: backend.cell_stabilizer(cell_by_cone_identity[id(cone)]),
     )
-    # The generic traversal constructor checks completeness by materializing
-    # every facet as a categorical cone. That repeats expensive subobject
-    # construction even though the minimized H-presentation above already
-    # identifies every facet exactly by its extreme-ray incidence. Perform
-    # the same completeness test on those incidences, retaining the precise
-    # Lorentzian exception for totally isotropic exterior-boundary faces.
-    # Reuse the same exact all-position mask for every candidate in a cell.
     for cell in cells:
         expected_paired_facets = {
             facet_key
@@ -3807,17 +3101,12 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
         }
         if paired_facets[id(cell)] != expected_paired_facets:
             raise ArithmeticError("quotient side-pairings do not cover every retained facet orbit")
-        # Boundary facets have no quotient adjacency and therefore no retained
-        # normal, but their exact incidence keys must still participate in the
-        # completeness check. Keep this independent of the reduced normal map.
         by_incidence = facet_keys_by_cell[id(cell)]
         ray_count = len(cell.rows)
         all_positions_mask = (1 << ray_count) - 1
         for facet_key in by_incidence:
             if facet_key in paired_facets[id(cell)]:
                 continue
-            # Iterate incident positions directly from the compact key.
-            # The full incidence set is only needed on the error path.
             if isinstance(facet_key, int):
                 incident_positions = _bit_positions(all_positions_mask ^ facet_key)
             elif isinstance(facet_key[1], int):
@@ -3832,13 +3121,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 incident_positions = (position for position in range(ray_count) if position not in excluded)
             else:
                 incident_positions = iter(facet_key[1])
-            # Only unmatched boundary candidates require a Gram certificate.
-            # Constructing the entire ray matrix duplicates the full A7
-            # configuration when a much smaller selected-row matrix suffices.
-            # Total isotropy is a property of the span, so it suffices to
-            # check a basis of the incident rays, not every pair of the full
-            # facet. Exact minor checks find at most two independent rays,
-            # avoiding a quadratic number of Gram products for large facets.
             facet_basis = []
             for position in incident_positions:
                 row = cell.rows[position]
@@ -3846,8 +3128,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                     continue
                 if not facet_basis:
                     facet_basis.append(row)
-                    # A non-null ray already disproves total isotropy of the
-                    # facet span; no further incidence scan is required.
                     if sum(
                         row[i] * ambient_gram[i, j] * row[j]
                         for i in range(len(row))
@@ -3855,9 +3135,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                     ):
                         break
                     continue
-                # With a nonzero first row, rank two is equivalent to some
-                # 2-by-2 minor being nonzero. Avoid a Sage rank computation
-                # for every incident ray of a potentially enormous facet.
                 first = facet_basis[0]
                 if any(
                     first[i] * row[j] != first[j] * row[i]
@@ -3876,8 +3153,6 @@ def perfect_domain_traversal(lattice: Lattices.ParentMethods, mode: PerfectMode)
                 f"the interior facet with extreme-ray incidence {sorted(incidence)} "
                 f"of cell {cell} has no adjacent domain"
             )
-    # All constructor invariants have been checked above using exact incidence
-    # and Gram-matrix certificates, without constructing every face cone.
     traversal = _CertifiedPerfectDomainTraversal.__new__(_CertifiedPerfectDomainTraversal)
     traversal._lattice = lattice
     traversal._cells = finite_ordered_set(tuple(cell_cones.values()))
@@ -3936,10 +3211,6 @@ class MarkedCellOrbitAlgorithm:
             return self._local_mark_cache[key]
         if self._norm != 0:
             raise ValueError("timelike marks are enumerated up to the cell stabilizer, not listed per cell")
-        # Null vectors of a pointed cone in one closed Lorentzian sheet
-        # lie on its null extreme rays. The configuration need not consist
-        # of primitive generators; filter the actual cone's primitive rays
-        # by exact Gram square before constructing owned elements.
         zero = cell.lattice.base_ring().zero()
         marks = self.complex().local_backend().cell_primitive_rays(cell, square=int(zero))
         self._local_mark_cache[key] = marks
@@ -3974,9 +3245,6 @@ class MarkedCellOrbitAlgorithm:
             raise ArithmeticError("a marked quotient adjacency needs a transporter")
         lattice = adjacency.source.lattice
         source = adjacency.source.rows
-        # The facet is the face of the source cone cut out by the normal of
-        # its rays' span, so a mark of the source cell lies on the facet
-        # exactly when it is orthogonal (in coordinates) to that normal.
         facet_rows = matrix(SageQQ, [source[position] for position in sorted(adjacency.facet)])
         normals = facet_rows.right_kernel_matrix()
         if normals.nrows() != 1:
@@ -3986,7 +3254,6 @@ class MarkedCellOrbitAlgorithm:
         source_by_coordinates = {row: mark for row, mark in zip(self._mark_rows(adjacency.source), source_marks, strict=True) if vector(SageQQ, row).dot_product(normal) == 0}
         target_marks = self.local_marks(adjacency.target)
         labels = tuple(lattice.module_generating_set())
-        # In row coordinates the transporter acts by x -> x * action.
         action = matrix(SageZZ, [_coordinate_row(lattice, transporter(lattice.module_generator(label)), SageZZ) for label in labels])
         transported = []
         for row, target_mark in zip(self._mark_rows(adjacency.target), target_marks, strict=True):
@@ -4073,9 +3340,6 @@ class MarkedCellOrbitAlgorithm:
             from sage.quadratic_forms.genera.genus import Genus, genera
             from sage.quadratic_forms.quadratic_form import QuadraticForm
 
-            # The two explicit representatives have different complete
-            # genus symbols. Check that they exhaust Sage's exact
-            # rank-11/determinant-3 positive-definite genus enumeration.
             first = diagonal_matrix(SageZZ, [1] * 9 + [2, 2])
             first[9, 10] = first[10, 9] = 1
             second = diagonal_matrix(SageZZ, [1] * 10 + [3])
@@ -4248,8 +3512,6 @@ class MarkedCellOrbitAlgorithm:
             if facet not in source.incidences:
                 raise ArithmeticError("an adjacency facet is not a facet of its source cone")
             facet_group = source.facet_stabilizer(facet)
-            # The transporter carries the target representative onto the
-            # neighbour across the facet; in row coordinates g(x) = x * action.
             action = matrix(SageZZ, [_coordinate_row(lattice, transporter(lattice.module_generator(label)), SageZZ) for label in source.labels])
             inverse = action.change_ring(SageQQ).inverse()
             if any(entry.denominator() != 1 for entry in inverse.list()):
@@ -4319,26 +3581,8 @@ class _CellFaces:
         self.lattice = lattice
         self.labels = tuple(lattice.module_generating_set())
         self.gram = _gram_matrix(lattice)
-        # The cell already owns the exact primitive integer ray rows. Keep
-        # their order directly instead of materializing 49,861 lattice
-        # elements and immediately extracting the same coordinates again.
         self.rows = tuple(vector(SageZZ, row) for row in cell.rows)
-        # Consume the exact H-family without forcing construction of an owned
-        # cone for large configurations. The iterator uses Normaliz's native
-        # support covectors in that case; smaller cells reuse the owned cone.
-        # The interior is needed only to certify the orientation of each
-        # support covector. Sum the original integer tuples by coordinate,
-        # avoiding a second pass through 49,861 Sage vector additions.
         interior = tuple(sum(row[column] for row in cell.rows) for column in range(len(self.labels)))
-        # Compute exact facet-to-ray incidences in bounded matrix blocks.
-        # The scalar Python loop performs one exact dot product per ray and
-        # facet; A7 has 49,861 rays, so batching Sage's exact matrix product
-        # avoids millions of Python-level pairing calls without retaining the
-        # full facet-by-ray pairing matrix.
-        # Both the primitive rays and primitive integral dual covectors have
-        # integer coordinates. Keep this incidence product over ZZ so Sage's
-        # exact integer matrix backend can use its optimized integer kernels
-        # instead of doing rational arithmetic for a zero/nonzero test.
         ray_matrix = matrix(SageZZ, self.rows)
         ray_transpose = ray_matrix.transpose()
         del ray_matrix
@@ -4377,11 +3621,6 @@ class _CellFaces:
         self.incidences = frozenset(self.facet_incidences)
         self.all_facet_positions = frozenset(range(len(self.facet_incidences)))
         self.full_face = frozenset(range(len(self.rows)))
-        # The cell group is built with the maintained owned constructor: a subgroup of the symmetric
-        # group on the extreme rays, generated by the row permutations of the configuration. The GAP
-        # handle is *derived* from it rather than built beside it, and it is retained only for the two
-        # consumers that still need an engine object -- the frozen facet guard, and `classify` below,
-        # whose tuple-set orbit decision needs an orbit relation the owned layer does not offer yet.
         self._ambient = OwnedGroups().S(len(self.rows))
         self._group = self._ambient.subgroup(
             tuple(
@@ -4464,9 +3703,6 @@ class _CellFaces:
         coefficients: list[Rational] = []
         while point != 0:
             tight = self.all_facet_positions.difference(pairings.nonzero_positions())
-            # Begin with the smallest tight facet incidence. Intersecting
-            # large facet sets first needlessly copies many more ray indices
-            # at every step of the mark-chain descent.
             face = min((self.facet_incidences[index] for index in tight), key=len) if tight else self.full_face
             for index in tight:
                 incidence = self.facet_incidences[index]
@@ -4526,17 +3762,11 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
         raise ArithmeticError("the rays of a cone must lie in the saturation of their span")
     gram = saturation * ambient_gram * saturation.transpose()
     ray_rows = [vector(SageZZ, row) for row in local.rows()]
-    # Search the timelike rays first: a null ray's coefficient raises
-    # the square only once a positively paired coefficient is nonzero.
     ray_rows.sort(key=lambda row: (row * gram * row) == 0)
     rank = len(ray_rows)
     ray_matrix = matrix(SageZZ, ray_rows)
     pairing_matrix = ray_matrix * gram * ray_matrix.transpose()
     pairings = [[int(pairing_matrix[i, j]) for j in range(rank)] for i in range(rank)]
-    # A simplicial face contained in a null ray has identically zero
-    # quadratic form. It contributes no positive-norm marks, regardless
-    # of the ambient lattice's signature. In particular, choosing the
-    # sign from the zero pairing matrix would be mathematically invalid.
     if all(entry == 0 for row in pairings for entry in row):
         return ()
     sign = 1 if sum(sum(row) for row in pairings) > 0 else -1
@@ -4558,13 +3788,7 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
             partners = [signed[position][other] for other in range(rank) if other != position and signed[position][other] > 0]
             if not partners:
                 raise ArithmeticError(f"the isotropic ray {ray_rows[position]} has no positive pairing in its simplicial piece")
-            # A positive-norm vector involving this null ray must have
-            # a nonzero coefficient on at least one positively paired
-            # ray. Zero pairings with other rays impose no constraint;
-            # they must not be used as the minimum positive pairing.
             bounds.append(scaled_target // (2 * min(partners)))
-    # Residues of L modulo the ray span: with S = U R V, the rows of
-    # V^{-1} form a basis W of L with sum Z r_i = sum s_i Z W_i.
     smith, _left, right = ray_matrix.smith_form()
     basis = right.inverse()
     adjugate = (ray_matrix.change_ring(SageQQ).inverse() * determinant).change_ring(SageZZ)
@@ -4581,9 +3805,6 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
 
     def search(scaled: list[int], paired: list[int], square: int, position: int) -> None:
         if position == last:
-            # The square is a polynomial of degree at most two in the
-            # last step t: D^2 q = square + 2 D t p + D^2 t^2 b, with
-            # p = (bC)_last and b = b_last,last. Solve it for t >= 0.
             linear = 2 * determinant * paired[last]
             quadratic = determinant * determinant * signed[last][last]
             constant = square - scaled_target
@@ -4612,7 +3833,6 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
         start = scaled[position]
         while scaled[position] <= bounds[position] and square <= scaled_target:
             search(scaled, paired, square, position + 1)
-            # D^2 q(C + D e_i) = D^2 q(C) + 2 D (bC)_i + D^2 b_ii.
             square += 2 * determinant * paired[position] + determinant * determinant * signed[position][position]
             for other in range(rank):
                 paired[other] += determinant * signed[other][position]
@@ -4624,8 +3844,6 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
 
     for digits in product(*(range(entry) for entry in diagonal)):
         representative = vector(SageZZ, digits) * basis
-        # D c = representative * adj(R) (up to the sign of det R); its
-        # residues mod D are the scaled coefficients of the class.
         numerators = representative * adjugate
         scaled = [int(entry) % determinant for entry in numerators]
         paired = [sum(signed[row][column] * scaled[column] for column in range(rank)) for row in range(rank)]
@@ -4636,9 +3854,6 @@ def _simplicial_vectors_of_square(ambient_gram: Matrix_integer_dense, ambient_ra
 
 def _coordinate_row[S: RingElement](lattice: FramedFreeModules.ParentMethods, element: FramedFreeModules.ElementMethods, ring: Parent[S]) -> FreeModuleElement[S]:
     coordinates = element.to_vector()
-    # A preamble scalar belongs to its own coefficient ring, not Sage's ZZ/QQ
-    # parents.  Cross the private engine boundary by exact rational components;
-    # Sage's coercion discovery cannot convert those categorical scalars.
     return vector(ring, tuple(ring(_rational(coordinates(label))) for label in lattice.module_generating_set()))
 
 
@@ -4770,11 +3985,6 @@ def _fixed_distance_coordinate_solutions(
         )
         squared_radius = remaining / diagonal[index]
         if index == 0:
-            # At the innermost coordinate the remaining equation is exactly
-            # D_0 (z-center)^2 = remaining. Solve it directly instead of
-            # traversing every integer in the enclosing interval; this is
-            # the distinction between a fixed-distance sphere and an
-            # at-most-distance ellipsoid enumeration.
             numerator = int(squared_radius.numerator())
             denominator = int(squared_radius.denominator())
             root_numerator = isqrt(numerator)
@@ -5088,7 +4298,6 @@ def _transfer(target: Lattices.ParentMethods, element: Lattices.ElementMethods) 
 def _ambient_element(lattice: Lattices.ParentMethods, coordinates: tuple[Integer, ...]) -> Lattices.ElementMethods:
     ring = lattice.base_ring()
     labels = lattice.module_generating_set()
-    # Each nonzero engine coordinate is raised once into the owned integers.
     return lattice.linear_combination(
         {label: _owned_engine_element(ring, entry) for label, entry in zip(labels, coordinates, strict=True) if entry}
     )
@@ -5106,9 +4315,6 @@ def _pinned_diagonalize_symmetric_matrix(
     if qgram.nrows() != qgram.ncols() or qgram != qgram.transpose():
         raise ValueError("symmetric diagonalization requires a symmetric square matrix")
     rank = int(qgram.nrows())
-    # PositivitySymmetricMatrices.g:27-35 uses GAP NullspaceMat via
-    # NullspaceReduction; preserve that row order for the positive-vector
-    # diagonalization just as in GetSomeNegativeVector.
     radical = _pinned_nullspace_matrix(qgram)
     radical_rank = int(radical.nrows())
     zero_radical = cast(
@@ -5407,10 +4613,6 @@ def _source_integral_vector_allmeth_v2(
         _pinned_approximation_iterator(direction)
         for direction in _pinned_positive_diagonal_directions(transform, diagonal_matrix)
     ]
-    # Positivity.h:171-187 and :335-342. These floating eigen-directions are
-    # an optimization only; the exact diagonal iterators above are still the
-    # guaranteed terminating search. Test the exact integral quadratic value
-    # before accepting any eigen-direction approximation.
     eigen_iterators: list[
         tuple[
             tuple[tuple[Rational | float, tuple[tuple[int, int], ...]], ...],
@@ -5425,15 +4627,11 @@ def _source_integral_vector_allmeth_v2(
         )
         for direction in eigen_directions(double_gram):
             eigen_norm = sum(abs(eigen_entry) for eigen_entry in direction)
-            # The optional floating branch must not admit NaN or infinite
-            # steps into ApproxIterator.
             if eigen_norm and all(isfinite(entry) for entry in direction) and isfinite(eigen_norm):
                 normalized = tuple(eigen_entry / eigen_norm for eigen_entry in direction)
                 if all(isfinite(entry) and (entry == 0 or abs(entry) >= 1.0 / float_info.max) for entry in normalized):
                     eigen_iterators.append(_pinned_approximation_iterator(normalized))
     except (ArithmeticError, OverflowError, RuntimeError, TypeError, ValueError):
-        # This branch only accelerates the exact search. Overflow or failure
-        # in the floating eigensolver must not disable its exact directions.
         eigen_iterators.clear()
     if not iterators:
         raise ValueError("the Gram matrix has no positive direction")
@@ -5466,7 +4664,6 @@ def _source_remove_fraction_vector(vector_over_q) -> tuple[Integer, ...]:
     content = SageZZ.zero()
     for entry in integral:
         content = content.gcd(abs(entry))
-    # Fractions.g:46-48 returns the zero vector unchanged with multiplier 1.
     if not content:
         return integral
     return tuple(entry // content for entry in integral)
@@ -5522,8 +4719,6 @@ def _source_integral_vector_allmeth(
             if not any(integral) or (integral * gram * integral.column())[0] != 0:
                 raise ArithmeticError("isotropic reduction did not return a nonzero integral isotropic vector")
             return tuple(integral)
-        # ComputeReductionIndefinite already returned the exact reduced pair
-        # used by the source fallback; do not run IndefiniteReduction again.
         reduced_result = basis, reduced
     if reduced_result is None:
         basis, reduced = reduction(gram, rng)
@@ -5660,8 +4855,6 @@ def _source_positive_search_best(
         raise ValueError("positive-search state requires a nonempty symmetric Gram matrix")
     if candidate not in SageZZ**gram.nrows():
         raise ValueError("positive-search candidate and Gram dimensions must agree")
-    # The source increments this counter and returns immediately at 500, so
-    # 500 is a terminal state, never an input to another transition.
     if not 0 <= without_improvement < 500:
         raise ValueError("the no-improvement counter must lie in the nonterminal range 0..499")
     if (best_vector is None) != (best_norm is None):
@@ -5722,11 +4915,6 @@ def _source_indefinite_short_positive_vector(
         perturbed_gram = perturbation * gram * perturbation.transpose()
         if perturbed_gram != perturbed_gram.transpose():
             raise ArithmeticError("positive-vector perturbation lost Gram symmetry")
-        # Positivity.h:614-624 takes the *integral* positive witness of the
-        # perturbed Gram matrix from GetIntegralPositiveVector_allmeth.  Its
-        # V2 approximation iterators are implemented above.  Calling the
-        # preamble's positive_vector instead silently substituted its
-        # different exact diagonalization algorithm for this source step.
         found_raw = tuple(find_positive(perturbed_gram))
         try:
             found = vector(SageZZ, found_raw)
@@ -5754,7 +4942,6 @@ def _source_indefinite_short_positive_vector(
             if best_vector is None:
                 raise ArithmeticError("the positive-vector search has no best vector")
             return tuple(SageZZ(entry) for entry in best_vector)
-        # Positivity.h:660 resets at a strict factor of 1000.
         perturbed_l1 = sum(abs(entry) for entry in perturbed_gram.list())
         if _source_should_reset_positive_perturbation(perturbed_l1, gram_l1):
             perturbation = identity_matrix(SageZZ, rank)
@@ -5847,8 +5034,6 @@ def _pinned_positive_gcd_dot(values: tuple[int, ...]) -> tuple[int, tuple[int, .
         coefficients = [a * coefficient for coefficient in coefficients]
         coefficients[position] = b
     if divisor <= 0:
-        # The pinned PositivityNormalizeGcdDot returns -V when gcd is zero
-        # as well as when it is negative; this matters for a singleton zero.
         return -divisor, tuple(-coefficient for coefficient in coefficients)
     return divisor, tuple(coefficients)
 
@@ -5888,7 +5073,6 @@ def _dual_lll_ordered_solutions(
     recursive_coordinates = coordinates * transform.change_ring(SageZZ).transpose()
     width = recursive_coordinates.ncols()
     if width == 0:
-        # Every recursive key is empty, so the stable sort is the identity.
         return tuple(solutions)
     entries = recursive_coordinates.list()
     keys = tuple(
@@ -5952,10 +5136,6 @@ def _pinned_integer_covector_kernel(covector: tuple[int, ...]) -> Matrix_integer
     transform = gcd_transform(values)
     values_column = vector(SageZZ, values).column()
     transformed_values = transform.transpose() * values_column
-    # ComputeGCD_information deliberately leaves a singleton unchanged,
-    # including its sign; for two or more entries ComputePairGcd makes the
-    # gcd nonnegative. A rank-one covector therefore has this source-specific
-    # signed singleton contract even though its kernel is empty.
     expected_gcd = values[0] if rank == 1 else gcd(*values)
     if transformed_values[0, 0] != expected_gcd or any(transformed_values[i, 0] for i in range(1, rank)):
         raise ArithmeticError("pinned recursive GCD transform does not isolate the exact covector gcd")
@@ -5996,41 +5176,22 @@ class _PositiveVectorEnumerator:
         square = SageQQ((self.timelike_row * self.gram * self.timelike_row.column())[0])
         if square <= 0:
             raise ValueError("positive-vector enumeration needs a timelike direction")
-        # div(t) is gcd(b(t,e_i)) over the integral basis.  The exact
-        # Gram covector was just computed above, so use its coordinates
-        # directly instead of re-entering the generic categorical pairing
-        # iterator for the same finite gcd.
         pairing_coordinates = tuple(int(entry) for entry in self.timelike_covector.column(0))
         self.d = SageQQ(gcd(*pairing_coordinates))
-        # Match the pinned ComputeGcdDot/PositivityNormalizeGcdDot coefficient
-        # recurrence exactly: a different valid Bezout partner changes the
-        # affine CVP center and therefore the first candidate used by flipping.
         divisor, bezout = _pinned_positive_gcd_dot(pairing_coordinates)
         if divisor != int(self.d) or sum(a * b for a, b in zip(pairing_coordinates, bezout, strict=True)) != int(self.d):
             raise ArithmeticError("the pinned gcd-dot partner does not realize the direction divisibility")
         partner_row = vector(SageZZ, bezout)
-        # lorentzian_perfect.h calls NullspaceIntVect, not GAP's
-        # NullspaceIntMat. Reproduce the pinned C++ Euclidean-gcd transform:
-        # the resulting saturated basis has a source-defined row order that
-        # determines subsequent LLL and recursive CVP enumeration order.
         kernel_rows = _pinned_integer_covector_kernel(pairing_coordinates)
         if kernel_rows.nrows() != int(lattice.module_rank()) - 1 or any(
             entry for entry in (kernel_rows * vector(SageZZ, pairing_coordinates).column()).list()
         ):
             raise ArithmeticError("the integral orthogonal-kernel basis does not span the timelike covector kernel")
-        # A rank-correct integral kernel can still span a proper finite-index
-        # sublattice. The pinned NullspaceIntMat/NullspaceIntVect contract is a
-        # saturated Z-kernel; check its Smith factors before any basis reduction.
         kernel_smith = kernel_rows.smith_form()[0]
         if any(kernel_smith[i, i] != 1 for i in range(kernel_rows.nrows())):
             raise ArithmeticError("the integral orthogonal-kernel basis is not saturated")
-        # The pinned C++ consumer immediately applies SublatticeBasisReduction
-        # to NullspaceIntVect's ordered kernel basis. Its alternating direct/
-        # dual LLL and strict ambient-L1 stopping rule control the subsequent CVP.
         kernel_rows = _source_sublattice_basis_reduction(kernel_rows)
         self.inclusion_rows = kernel_rows
-        # Lorentzian.g:337-343 defines GramMat = -Ubasis*LorMat*Ubasis^T,
-        # the positive-definite form used by ClosestAtDistanceVallentinProgram.
         kernel_gram = -(self.inclusion_rows * self.gram * self.inclusion_rows.transpose())
         kernel_gram_integer = matrix(
             SageZZ,
@@ -6062,14 +5223,7 @@ class _PositiveVectorEnumerator:
         target_coordinates = self.inclusion_rows.transpose().change_ring(SageQQ).solve_right(translation)
         if self.inclusion_rows.transpose().change_ring(SageQQ) * target_coordinates != translation:
             raise ArithmeticError("the Bezout translation is not in the rational orthogonal-kernel span")
-        # Both pinned consumers have the same semantic CVP center. C++ forms
-        # eTrans = alpha*eVect-eBasSol = w and passes its coordinates directly;
-        # the older GAP wrapper forms -w and negates eSol at its call boundary.
-        # Here target_coordinates solves Ubasis^T*w = alpha*t-h, so retain +w.
         self.base_target_coordinates = tuple(SageQQ(entry) for entry in target_coordinates.column(0))
-        # The rational field's selected engine is Sage QQ for this integral
-        # lattice leaf. Retain these private arithmetic coordinates locally;
-        # only the resulting coefficients are raised back into the owned ring.
         self.base_target_engine_coordinates = tuple(SageQQ(coordinate) for coordinate in self.base_target_coordinates)
         self.base_bound = (self.d * self.d) / square
         self.partner_row = partner_row
@@ -6107,8 +5261,6 @@ class _PositiveVectorEnumerator:
         for multiplier in range(1, maximum + 1):
             shell = self.vectors_at_multiplier(multiplier)
             total.extend(shell)
-            # The source tests TotalListSol after every multiplier.  Earlier
-            # shells are empty whenever this is the first successful test.
             if only_shortest and total:
                 break
         return tuple(total)
@@ -6128,24 +5280,10 @@ class _PositiveVectorEnumerator:
         r"""The coordinate rows of the shell vectors at this multiplier; elements are raised only for a returned cell."""
         if multiplier <= 0:
             raise ValueError("the positive-vector shell multiplier must be positive")
-        # The coordinate CVP engine reads exact rational carriers directly
-        # (its private lowering contract), so the scaled target and bound
-        # stay engine rationals instead of being raised and lowered again.
         scalar = SageQQ(multiplier)
         target = tuple(scalar * coordinate for coordinate in self.base_target_engine_coordinates)
         bound = (scalar**2) * SageQQ(self.base_bound)
-        # Keep the same exact coordinate Gram, target, and squared-distance
-        # bound as close_vectors. Both modes use the exact rational dual-LLL
-        # recursions. In particular, total mode must not depend on PARI qfcvp's
-        # documented floating-point input-size limitation: an overflow-free
-        # return is not an exact-completeness certificate over the source's
-        # unbounded integral input domain. The recursion stays at coordinate
-        # level without allocating owned lattice vectors or indexed families.
         if self.allowed_squares == ZERO_SQUARES:
-            # The pinned solver.fixed_dist_vectors branch enumerates the
-            # exact sphere, not the full ellipsoid followed by a norm filter.
-            # Keep its recursive coordinate order by applying the same dual-
-            # LLL ordering key used for the at-most-distance branch.
             distances = _fixed_distance_dual_lll_solutions(
                 self.cvp_engine.engine_gram_q,
                 self.cvp_engine._engine_target_coordinates(target),
@@ -6163,8 +5301,6 @@ class _PositiveVectorEnumerator:
                 self.enumeration_order_transform,
                 ldl_factorization=self.fixed_distance_ldl_factorization,
             )
-            # CVPSolver's dual-LLL map gives recursive coordinates y=P*x;
-            # the shared key follows computeIt_Gen_Kernel's outer-to-inner order.
             distances = _dual_lll_ordered_solutions(distances, self.enumeration_order_transform)
         close_coordinates = tuple(coordinates for coordinates, _square in distances)
         close_squares = tuple(square for _coordinates, square in distances)
@@ -6180,10 +5316,6 @@ class _PositiveVectorEnumerator:
         result: list[tuple[int, ...]] = []
         if len(close_squares) != len(close_coordinates):
             raise ValueError("each closest-vector coordinate must have exactly one squared distance")
-        # Lorentzian.g:375-385 reconstructs eBasSol + eSolA*Ubasis and
-        # checks its exact norm and pairing. Homogeneous coordinate rows
-        # (1, eSolA) apply that same affine map in native matrix blocks;
-        # candidate order and every individual certificate are retained.
         affine_rows = matrix(SageZZ, [shift, *self.inclusion_rows.rows()])
         block_size = _configuration_pairing_block_size(self.gram.nrows())
         bound = multiplier**2 * self.base_bound
@@ -6200,14 +5332,11 @@ class _PositiveVectorEnumerator:
             rows = matrix(SageZZ, [(1, *close) for close in coordinates]) * affine_rows
             gram_rows = rows * self.gram
             pairings = rows * self.timelike_covector
-            # Exact row sums of Sage's Hadamard product give diag(R*G*R^t).
             squared_norms = rows.elementwise_product(gram_rows) * norm_weights
             row_entries = tuple(map(int, rows.list()))
             for offset in range(rows.nrows()):
                 candidate_square = int(squared_norms[offset])
                 expected_square = bound - close_squares[start + offset]
-                # The independent Gram computation certifies the returned
-                # CVP distance as well as nonnegativity of the norm.
                 if candidate_square != expected_square:
                     raise ArithmeticError(
                         "the reconstructed Lorentzian norm disagrees with its exact CVP squared distance"
@@ -6218,11 +5347,6 @@ class _PositiveVectorEnumerator:
                 if candidate_square not in self.allowed_squares:
                     continue
                 result.append(row_entries[offset * coordinate_count:(offset + 1) * coordinate_count])
-        # Keep the exact CVP backend's enumeration order. The pinned
-        # LATT_near/FindAtMostDistVectors path orders through its LLL-reduced
-        # basis and recursive coordinate bounds, not by norm; the first row
-        # is consumed by LORENTZ_Kernel_Flipping, so norm sorting is not a
-        # source-faithful substitute for that ordering.
         return tuple(result)
 
 
@@ -6278,27 +5402,11 @@ def _search_initial_vectors(lattice: Lattices.ParentMethods, direction: tuple[Ra
         tuple(SageQQ(entry) for entry in direction),
         expected_rank=int(lattice.module_rank()),
     )
-    # The source initializes MaxScal to q(t) for its integral direction t.
-    # Compute that norm directly on the exact primitive integral row instead
-    # of recovering it from q(direction) and the fraction-clearing multiplier.
     primitive_row = vector(SageZZ, primitive_direction)
     max_scal = (primitive_row * gram * primitive_row.column())[0]
     enumerator = _PositiveVectorEnumerator(lattice, primitive_direction, max_scal, allowed_squares)
     if enumerator.scaled_max <= 0:
         raise ArithmeticError("the initial positive-vector shell bound must be positive")
-    # Each failed bound has already exhausted every multiplier up to its
-    # maximum.  Increasing the bound cannot change those exact shells;
-    # resume at the first previously unexamined multiplier instead of
-    # repeatedly scanning the same empty prefix.
-    # Termination (Lorentzian.g:400-421, LORENTZ_SearchInitialVectorOpt).
-    # The enumerator accepts only t with q(t) > 0, and scaled_max starts at
-    # q(t) for the primitive t, so scaled_max > 0; the loop only increases
-    # it. Thus the scaled_max <= 0 guards here are unreachable invariants.
-    # With NONNEGATIVE_SQUARES, t itself lies in the fibre of multiplier
-    # q(t)/d <= scaled_max/d, so the first pass returns. With ZERO_SQUARES
-    # the lattice is isotropic (checked above): a primitive isotropic v has
-    # b(v, t) != 0, since t^perp is definite, so -v or v pairs positively
-    # with t, and the loop returns once scaled_max >= b(v, t).
     next_multiplier = 1
     while True:
         maximum = enumerator.max_multiplier()
@@ -6309,10 +5417,6 @@ def _search_initial_vectors(lattice: Lattices.ParentMethods, direction: tuple[Ra
             if rows:
                 return rows
         next_multiplier = max(next_multiplier, maximum + 1)
-        # Lorentzian.g:411–423 increases the integral MaxScal by one, rather
-        # than exponentially expanding the search interval. The enumerator's
-        # scaled bound is the sole state used to compute the next multiplier;
-        # do not maintain a second, now-unused unscaled bound here.
         enumerator.scaled_max = _next_integral_pairing_bound(enumerator.scaled_max)
 
 
@@ -6397,10 +5501,6 @@ def _upper_bound(gram: Matrix_rational_dense, base_normal: FreeModuleElement[Rat
         raise ArithmeticError("LORENTZ_Kernel_Flipping requires a positive-norm base normal")
     if direction_square >= 0:
         raise ArithmeticError("LORENTZ_Kernel_Flipping requires a negative-norm direction normal")
-    # Lorentzian.g:778-790. Termination: f(s) = A + 2Bs + Cs^2 with
-    # A = base_square > 0 and C = direction_square < 0, both checked above.
-    # The roots of f are real, and f(s) < 0 for every s > s+, the larger
-    # root. The doubling of s from 1 passes s+ after finitely many steps.
     shift = SageQQ.one()
     while base_square + 2 * cross * shift + direction_square * shift * shift >= 0:
         shift *= 2
@@ -6414,8 +5514,6 @@ def _upper_bound(gram: Matrix_rational_dense, base_normal: FreeModuleElement[Rat
     restricted = basis * gram * basis.transpose()
     a, b, c = restricted[0, 0], restricted[0, 1], restricted[1, 1]
     discriminant = b * b - a * c
-    # Lorentzian.g:721-728 (GetRationalIsotropyVectors): a negative
-    # discriminant contradicts signature (1,1); an irrational root gives none.
     if discriminant < 0:
         raise ArithmeticError("the flip plane must have signature (1,1)")
     isotropic_bound: Rational | None = None
@@ -6429,9 +5527,6 @@ def _upper_bound(gram: Matrix_rational_dense, base_normal: FreeModuleElement[Rat
     if constant_bound is not None and isotropic_bound is not None and constant_bound == isotropic_bound:
         return None
     upper = min(bounds)
-    # Lorentzian.g:823-831: a returned upper bound must lie on or outside
-    # the positive cone. A smaller affine-constant bound is not silently
-    # accepted as an admissible cone exit.
     if base_square + 2 * cross * upper + direction_square * upper * upper > 0:
         raise ArithmeticError("the computed Lorentzian upper bound remains inside the positive cone")
     return upper
@@ -6445,8 +5540,6 @@ def _pinned_nullspace_matrix(gram: Matrix_rational_dense) -> Matrix_rational_den
     and first-negative-vector search; Sage's canonical basis can change them.
     """
     if gram.nrows() == 0:
-        # NullspaceMat returns left-kernel vectors of length nrows, so the
-        # left kernel of a 0-by-n matrix has the empty 0-by-0 row basis.
         return matrix(SageQQ, 0, 0)
     gap_rows = [[libgap(SageQQ(entry)) for entry in row] for row in gram.rows()]
     gap_basis = libgap.NullspaceMat(gap_rows)
@@ -6485,8 +5578,6 @@ def _source_some_negative_vector(gram: Matrix_rational_dense) -> tuple[Integer, 
     rank = int(gram.nrows())
     if not rank:
         raise ValueError("the zero-dimensional form has no negative vector")
-    # Preserve the pinned GAP NullspaceMat basis order: its row normalization
-    # controls the source diagonalizer and the subsequent negative-vector scan.
     radical = _pinned_nullspace_matrix(gram)
     radical_rank = int(radical.nrows())
     pivot_columns = set(_pinned_independent_column_indices(radical))
@@ -6555,7 +5646,6 @@ def _source_some_negative_vector(gram: Matrix_rational_dense) -> tuple[Integer, 
     multiplier = 1
     while True:
         for row in candidates:
-            # Fractions.g:138-148, NearestInteger rounds ties toward +infinity.
             integral = tuple(_pinned_nearest_integer(multiplier * entry) for entry in row)
             candidate = vector(SageZZ, integral)
             if (candidate * gram * candidate.column())[0] < 0:
@@ -6568,25 +5658,48 @@ def _negative_direction_in_span(
     spanning_rows: Matrix_rational_dense,
     critical: tuple[tuple[int, ...], ...],
     base_normal: FreeModuleElement[Rational],
+    rng: Random,
 ) -> FreeModuleElement[Rational]:
-    r"""Choose an admissible orientation of the source's negative direction.
+    r"""Choose an admissible outside ray, as in ``LORENTZ_GetOneOutsideRay``.
+
+    The source takes a negative vector of ``SpannBasis * LorMat * SpannBasis^T``,
+    lifts it to the ambient lattice, and asks ``GetUpperBound`` whether the
+    resulting wall is admissible.  When the deterministic negative vector ends
+    at a forbidden isotropic boundary it multiplies ``SpannBasis`` by
+    ``GetRandomMatrixPerturbation`` and retries (Lorentzian.g:1136-1139;
+    lorentzian_perfect.h:866-923).  Preserve that retry rather than failing.
 
     See references/lorentzian-perfect-domain-proof.md, section 3.
     """
     gram = _gram_matrix(lattice).change_ring(SageQQ)
     restricted = spanning_rows * gram * spanning_rows.transpose()
-    negative_row = vector(SageQQ, _source_some_negative_vector(restricted))
-    direction = negative_row * spanning_rows
-    for oriented in (direction, -direction):
-        covector = gram * oriented.column()
+
+    def admissible(direction: FreeModuleElement[Rational]) -> FreeModuleElement[Rational] | None:
+        covector = gram * direction.column()
         scalars = {(vector(SageQQ, row) * covector)[0] for row in critical}
         if len(scalars) != 1:
             raise ArithmeticError("the GetOneOutsideRay direction must pair equally with every critical vector")
         (scalar,) = scalars
         normal = vector(SageQQ, [-scalar, *covector.column(0)])
-        if _upper_bound(gram, base_normal, normal) is not None:
-            return oriented
-    raise ArithmeticError("both orientations of an outside ray end at a forbidden isotropic boundary")
+        return direction if _upper_bound(gram, base_normal, normal) is not None else None
+
+    negative_row = vector(SageQQ, _source_some_negative_vector(restricted))
+    direction = negative_row * spanning_rows
+    accepted = admissible(direction)
+    if accepted is not None:
+        return accepted
+    dimension = int(restricted.nrows())
+    perturbation = _source_random_matrix_perturbation(dimension, rng)
+    while True:
+        perturbed = perturbation * restricted * perturbation.transpose()
+        perturbed_negative = vector(SageQQ, _source_some_negative_vector(perturbed))
+        perturbed_direction = perturbed_negative * perturbation * spanning_rows
+        if (perturbed_direction * gram * perturbed_direction.column())[0] >= 0:
+            raise ArithmeticError("a GetOneOutsideRay perturbation produced a vector inside the cone")
+        accepted = admissible(perturbed_direction)
+        if accepted is not None:
+            return accepted
+        perturbation = perturbation * _source_random_matrix_perturbation(dimension, rng)
 
 
 def _source_permutation_sign_matrix(
@@ -6622,9 +5735,6 @@ def _kernel_flipping(
 ) -> tuple[tuple[tuple[int, ...], ...], FreeModuleElement[Rational], FreeModuleElement[Rational], Rational]:
     r"""LORENTZ_Kernel_Flipping (Lorentzian.g:842-968) on coordinate rows of the critical set."""
     gram = _gram_matrix(lattice).change_ring(SageQQ)
-    # Lorentzian.g:853-860. Both affine normals annihilate the critical
-    # configuration and are independent. Those are hypotheses of the
-    # one-parameter wall crossing, not optional diagnostics.
     if matrix(SageQQ, [base_normal, direction_normal]).rank() != 2:
         raise ArithmeticError("Lorentzian flip normals must be independent")
     for row in critical:
@@ -6652,28 +5762,19 @@ def _kernel_flipping(
         if square <= 0 or max_scal <= 0:
             upper = middle
             continue
-        # Lorentzian.g:918 evaluates the shortest shell at the trial normal.
         total = _first_positive_shell(lattice, tuple(test_direction_row), max_scal, allowed_squares)
         total_rows = set(total)
-        # GAP IsSubset(A, B) means B is contained in A (GAP Reference 30.5-1).
-        # Lorentzian.g:922-924 rejects a proper subset of the critical shell.
         if total_rows.issubset(critical_rows) and len(critical_rows) > len(total_rows):
             raise ArithmeticError("the shortest shell cannot be a proper subset of the critical configuration")
         if total_rows == critical_rows:
             lower = middle
             continue
-        # Lorentzian.g:924-930, EXIT 1: the shell contains CritSet.
         if critical_rows.issubset(total_rows):
             return total, normal, test_direction_row, max_scal
-        # Lorentzian.g:922-930 enters the second scheme when the shell does
-        # not contain CritSet. Do not add a transversality prefilter here:
-        # the pinned algorithm selects ListTotal[1] verbatim in scheme two.
         break
     while True:
         if not total:
             raise ArithmeticError("the second flip scheme requires a nonempty shortest shell")
-        # Lorentzian.g:952 selects ListTotal[1] verbatim. Preserve the
-        # enumerator's first result; do not substitute a norm-based ordering.
         expanded = vector(SageQQ, [1, *total[0]])
         denominator = direction_normal.dot_product(expanded)
         if denominator == 0:
@@ -6687,7 +5788,5 @@ def _kernel_flipping(
         test_direction_row = _source_remove_fraction(test_direction.column(0))
         max_scal = (critical_first * gram * test_direction_row.column())[0]
         total = _first_positive_shell(lattice, tuple(test_direction_row), max_scal, allowed_squares)
-        # Lorentzian.g:959-966, EXIT 2: ListTotal contains CritSet
-        # together with the single vector selected above.
         if (critical_rows | {tuple(int(entry) for entry in expanded[1:])}).issubset(set(total)):
             return total, normal, test_direction_row, max_scal
