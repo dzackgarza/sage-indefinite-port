@@ -1,0 +1,62 @@
+name: verify-15
+'on':
+  push:
+    branches: [verify/15]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  selectors:
+    name: selectors (${{ matrix.sha }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        sha: [dbb9ba99c5c47233a891294fb603c9f3aaa7c00f, da5e6c0c840406701e9604c3fd00c58f88bea03f]
+    container:
+      image: ghcr.io/dzackgarza/sage:develop
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+      options: --user root
+    env:
+      SAGE_BIN: /sage/.venv/bin/sage
+      JULIA_DEPOT_PATH: '/github/home/.julia:/opt/julia-depot:'
+      ACCEPTANCE_CORPUS: full
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ matrix.sha }}
+    - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+    - uses: extractions/setup-just@v4
+      with:
+        github-token: ${{ github.token }}
+    - run: just ci-provision-sage
+    - run: just ci-provision-julia
+    - name: Run the issue-15 verification selectors
+      shell: bash
+      run: |
+        set -uo pipefail
+        out=.tmp/ci/results/verify-15
+        mkdir -p "$out"
+        sage_python="$("$SAGE_BIN" -c 'import sys; print(sys.executable)')"
+        export PYTHONPATH="$PWD/.tmp/ci/ai-review-ci/tool-artifacts/pytest_plugins:$PWD/src:$PWD"
+        git rev-parse HEAD
+        "$sage_python" ci/pytest_batches.py --python "$sage_python" --out "$out" --batch-size 10 -- \
+          tests/acceptance/test_perfect_domains.sage \
+          tests/acceptance/test_isometry.sage::test_lorentzian_pairs_are_isometric \
+          tests/acceptance/test_orthogonal_group.sage \
+          tests/acceptance/test_vector_orbits.sage \
+          tests/acceptance/test_isotropic_orbits.sage::test_i_2_10_isotropic_classes_are_one_odd_and_one_even \
+          tests/acceptance/test_isotropic_orbits.sage::test_stabilizer_images_have_dutour_sikiric_hulek_indices \
+          tests/acceptance/test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits \
+          tests/acceptance/test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits \
+          tests/acceptance/test_vector_stabilizers.sage \
+          tests/acceptance/test_centralizers.sage > "$out/log" 2>&1
+        status=$?
+        echo "exit status $status"
+        grep -hE "^(PASSED|FAILED|ERROR|XFAIL|XPASS|SKIPPED) " "$out/log" | sort | uniq -c | awk '{print $2}' | sort | uniq -c
+        grep -hE "^(FAILED|ERROR) " "$out/log" | sort -u
+        grep -E "^Executing|=+ .*(passed|failed|error).* =+$" "$out/log" | tail -60
+        exit 0
