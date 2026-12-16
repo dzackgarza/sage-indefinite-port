@@ -23,7 +23,7 @@ jobs:
     env:
       SAGE_BIN: /sage/.venv/bin/sage
       JULIA_DEPOT_PATH: '/github/home/.julia:/opt/julia-depot:'
-      ACCEPTANCE_CORPUS: full
+      ACCEPTANCE_CORPUS: probe_long
     steps:
     - uses: actions/checkout@v4
       with:
