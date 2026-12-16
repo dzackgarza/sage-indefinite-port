@@ -35,7 +35,7 @@ jobs:
     - run: just ci-provision-sage
     - run: just ci-provision-julia
     - name: Run the issue-15 verification selectors
-      shell: bash
+      shell: bash --noprofile --norc {0}
       run: |
         set -uo pipefail
         out=.tmp/ci/results/verify-15
@@ -43,6 +43,7 @@ jobs:
         sage_python="$("$SAGE_BIN" -c 'import sys; print(sys.executable)')"
         export PYTHONPATH="$PWD/.tmp/ci/ai-review-ci/tool-artifacts/pytest_plugins:$PWD/src:$PWD"
         git rev-parse HEAD
+        status=0
         "$sage_python" ci/pytest_batches.py --python "$sage_python" --out "$out" --batch-size 10 -- \
           tests/acceptance/test_perfect_domains.sage \
           tests/acceptance/test_isometry.sage::test_lorentzian_pairs_are_isometric \
@@ -53,10 +54,10 @@ jobs:
           tests/acceptance/test_isotropic_orbits.sage::test_o_plus_n_has_two_line_and_two_plane_orbits \
           tests/acceptance/test_isotropic_orbits.sage::test_published_representatives_lie_in_distinct_o_plus_orbits \
           tests/acceptance/test_vector_stabilizers.sage \
-          tests/acceptance/test_centralizers.sage > "$out/log" 2>&1
-        status=$?
+          tests/acceptance/test_centralizers.sage > "$out/log" 2>&1 || status=$?
         echo "exit status $status"
         grep -hE "^(PASSED|FAILED|ERROR|XFAIL|XPASS|SKIPPED) " "$out/log" | sort | uniq -c | awk '{print $2}' | sort | uniq -c
         grep -hE "^(FAILED|ERROR) " "$out/log" | sort -u
         grep -E "^Executing|=+ .*(passed|failed|error).* =+$" "$out/log" | tail -60
+        tail -40 "$out/log"
         exit 0
