@@ -9,7 +9,7 @@ Use the existing repository work order and real prerequisites. These are the exe
 - [x] T003 (FR-002) Complete exact integral cell equivalence/stabilizer/transporter paths against LORENTZ_ComputeStabilizer and LORENTZ_TestEquivalence using preamble configuration operations; verify integral witnesses and frozen equivalence/stabilizer cases. **After:** applicable T001–T002.
 - [x] T004 (FR-003) Complete quotient traversal and LORENTZ_ExtractGeneratorsFromObjList; establish actual completeness, cell/facet orbit coverage, component-preserving generators and full group with integral verification. **After:** T001–T003.
 - [x] T005 (FR-004) Complete LORENTZ_GetOrbitRepresentative_Kernel and source-supported marked/vector/isotropic orbit branches and transport/stabilizer certificates at their public owner. Preserve accepted rank-13/17 evidence and actual source hypotheses. **After:** T004 and source prerequisites.
-- [x] T006 (FR-001–004) Verify public Lorentzian dispatch and full unchanged frozen acceptance at the port and required consumers, including all 40 forms in both modes and original integral equivalence/stabilizer/orbit cases. Correct actual remaining source omissions with focused proof. **After:** T001–T005.
+- [x] T006 (FR-001–004) Verify public Lorentzian dispatch and full unchanged frozen acceptance at the port and required consumers, including all 40 forms in both modes and original integral equivalence/stabilizer/orbit cases. Include the null-mark isotropic selectors and the timelike fixed-norm vector-orbit selectors as the FR-004 public evidence; correct actual remaining source omissions with focused proof. **After:** T001–T005.
 
 ## Delivered change
 
