@@ -297,6 +297,11 @@ class IsotropicSubspacePrefilter:
     embedding_elementary_divisors: tuple[Integer, ...]
 ```
 
+`CombinedAlgorithms.h:2424-2433` exposes the structured flag invariant through the
+public preamble operation `IsotropicFlag.invariant()`, which calls
+`IsotropicInduction.flag_invariant` on the port. It is an `IsotropicFlagPrefilter`,
+not a hash equality test or a stand-in for an integral transporter.
+
 There is an important source-name correction.
 `INDEF_FORM_InvariantVector` calls one scalar extracted from v `divisor` and one extracted from Qv `index`. Semantically these should be separated as:
 
@@ -1373,9 +1378,12 @@ class ReducedLatticePresentation:
 ```
 
 ```python
-R = L.reduced_presentation()
+R = L.indefinite_reduction()
 ```
 
+The provider preamble's public `Lattices.ParentMethods.indefinite_reduction` is the
+consumer of this port route; it pins the source's randomized perturbations and calls
+`sage_indefinite_port.indefinite.indefinite_reduction.indefinite_reduced_presentation`.
 No reduced Gram matrix should be detached from the isometry relating it to L.
 
 ## 11.2 `ApproxCanonicalIndefiniteForm` is an approximate presentation
@@ -1392,7 +1400,9 @@ No reduced Gram matrix should be detached from the isometry relating it to L.
 
 This is not a canonical form for integral-lattice isometry. The public
 consumer is `L.approximate_canonical_presentation()`, which retains the
-isometry of its `LatticeReduction`.
+isometry of its `LatticeReduction`. The provider preamble's
+`Lattices.ParentMethods.approximate_canonical_presentation` calls the port's
+`approximate_canonical_presentation`; this route is not private.
 
 Two different results do not certify nonisometry: an exact equivalence test is still mandatory.
 
