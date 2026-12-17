@@ -48,3 +48,9 @@ calls, so the frozen corpus never enters the forbidden-boundary retry; the const
 is its only exercise. The stabilizer fixture (`lorentzian_stabilizers_cases.json`, 3 datasets)
 generates the same finite discriminant quotient as each recorded upstream generator set. No frozen
 test or fixture was changed.
+
+Final delivery verification (closing commit on `main`): representative acceptance nodes for
+FR-001/002 (perfect domains in total and isotropic modes), FR-003 (isometry and orthogonal-group
+decisions) and FR-004 (null-mark isotropic orbits and timelike fixed-norm vector orbits) were
+re-run in Sage 11.0.rc0 with `-p qc_sage_session`; all selected nodes passed. Issue #15 records
+the selected nodes and their results. The frozen tests and fixtures remain unchanged.
