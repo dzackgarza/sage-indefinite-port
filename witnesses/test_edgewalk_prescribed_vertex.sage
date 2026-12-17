@@ -34,7 +34,7 @@ labels = list(L.module_generating_set())
 
 
 def ray(coordinates_):
-    return L.linear_combination({label: L.base_ring()(entry)
+    return L.linear_combination({label: L.base_ring()(int(entry))
                                  for label, entry in zip(labels, coordinates_) if entry})
 
 
