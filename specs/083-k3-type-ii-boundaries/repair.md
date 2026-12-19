@@ -1,0 +1,25 @@
+# Repair contract: degree-two and degree-four K3 Type II classifications
+
+Authority: [#83](https://github.com/dzackgarza/sage-indefinite-port/issues/83), including SIP-083-F01. This is a bounded public-route repair, not a new feature or reduced acceptance.
+
+## Public obligation
+
+Preserve both unchanged public assertions. Degree two must return four actual primitive isotropic plane classes and their published norm-two root types. Degree four must return nine actual classes and independent comparison to the nine published generalized reflective types, including the three norm-minus-four factors. Actual subgroup-correct representatives, integral stabilizer/transport data and quotient invariants are required, not only cardinalities.
+
+The source-backed route is the existing chamber construction (`_chamber_planes_through_line`) under a certified hyperbolic completion and split generator. The even unimodular complement is II_{1,17} of rank 18 and signature (1,17); the rank-17 complement has definite genus, not unimodularity. Scattone's squarefree degree plane-to-quotient-genus bijection makes distinct quotient classes distinct ambient O(L)-plane classes. Its rank-17 chamber enumeration stops at Siegel mass, not at a runtime or coordinate-box bound. No direct group enumeration, quotient-cardinality-only classification or copied labels substitutes for it. Distinct quotient isometry classes in the one genus G(k), not different genera, separate ambient O(L)-plane orbits. Generalized types are Span(Phi(Q)) of a quotient Q, not Q itself; higher-determinant generalized-type models are not isometries of Q.
+
+## Measured defect and decision
+
+The ordinary route enters full Lorentzian group generation without completing; the alternative public O(L) route enters generalized isometry deduplication after its candidates. Direct invocation of the existing maintained chamber constructor at provider `4075696e65a293740cf8380c1b04f569b0c9d98d` returned one ambient line and nine degree-four planes in 310 s (`.scratch/results/k3-chamber-only.log`) and one ambient line and four degree-two planes in 288 s (`.scratch/results/k3-degree2-chamber-only.log`). Those are source-branch reconstructions, not evidence that `primitive_marking_classes` is already repaired. Production returns only actual ARROWS objects and no fixture-label metadata or rejection oracle.
+
+Select the chamber-constructed marked sublattices in `primitive_marking_classes` for even nondegenerate lattices isometric to Lambda_{2k} for squarefree k (k=1,2), after computing exactly one representative via L.O().isotropic_orbit_representatives(1), when the certified chamber construction returns a family. Its quotient-genus and mass proofs supply separation and exhaustiveness for this one-ambient-line case. Do not suppress general equivalence for multiple ambient lines, an absent certified completion/split, a different quotient model, or unsupported rank/discriminant. Retain existing full dispatch in all such cases.
+
+## Acceptance work
+
+1. Integrate the branch in `src/sage_indefinite_port/indefinite/marked_lattices.py`, preserving ARROWS objects and all other branches.
+2. Exercise the unchanged degree-four case, confirming nine actual primitive plane representatives. Independently compare quotient generalized invariants against independently constructed source models, including the three norm-minus-four factors. No published-label lookup or rejection belongs in production dispatch.
+3. Exercise the unchanged degree-two case and its four norm-two root types. Confirm representatives and required transport behavior rather than accepting a length-only result. Use full O(Lambda_{2k}), the actual full stabilizer family from existing public automorphism/isotropic-stabilizer operations, and existing `isometry`/`Isom(...).an_element_in` plus subgroup splitting. A positive witness carries an actual plane to a distinct image by an Eichler move that has nonzero pairing against the plane; check forward/inverse integral maps and plane inclusion. A negative witness uses a genuinely different quotient isometry class in G(k), independently distinguished by generalized types, not a failed search. No changed `acting_group` path is permitted.
+4. Record the proven dispatch contract and executed checks at the resulting port/provider pair in maintained research source. The earlier k3-chamber-types.log memory-guard stop had no type output; it is not an acceptance claim. Resolve the provider canonical-vs-fixture spelling mismatch at the independent mathematical test authority/#33/#95 before a frozen degree-two assertion can pass, without production normalization adapters.
+5. Deliver only through the workflow's native commit/push and independent contribution acceptance. Do not edit frozen tests or fixture expectations, and do not claim native publication without readback of that exact revision.
+
+Causal review `e662b36f` supports the structural diagnosis and dispatch ownership. No new mathematical acceptance assertion is authored by this implementation contributor.
