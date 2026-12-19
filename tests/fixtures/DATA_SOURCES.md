@@ -165,7 +165,7 @@ This document records the exact provenance, source files, authors, publications,
 
   - K3 lattice $3U \oplus 2E_8(-1)$: one orbit of primitive vectors per represented norm, by Eichler's criterion, Gritsenko–Hulek–Sankaran arXiv:1012.4155, Lemma `lem:eichler` (`references/vendor/arxiv/1012.4155/main.tex`).
 
-  - Degree 2: four Type II curves meeting in one Type III point, with Type II root types $A_1+E_8+E_8$, $A_1+D_{16}$, $E_7+D_{10}$, $A_{17}$ (Scattone, *On the compactification of moduli spaces for algebraic K3 surfaces*, Mem. AMS 374, 1987: the opening of §6, which states the point and $h(k)$ curves for $D_k/O_-(L_k)$ with $h(1)=4$, $h(2)=9$; and (6.2.1)).
+  - Degree 2: four Type II curves meeting in one Type III point, with Type II root types $E_8+E_8+A_1$, $D_{16}+A_1$, $E_7+D_{10}$, $A_{17}$ (Scattone, *On the compactification of moduli spaces for algebraic K3 surfaces*, Mem. AMS 374, 1987: the opening of §6, which states the point and $h(k)$ curves for $D_k/O_-(L_k)$ with $h(1)=4$, $h(2)=9$; and (6.2.1)).
 
   - Degree 4: nine Type II curves with generalised types $A_{11}+E_6$, $A_1+A_1+A_{15}$, $D_8+D_8+\langle-4\rangle$, $D_{12}+D_5$, $D_{16}+\langle-4\rangle$, $E_7+E_7+A_3$, $E_8+E_8+\langle-4\rangle$, $E_8+D_9$, $D_{17}$ (Scattone §6.3).
 
@@ -173,7 +173,7 @@ This document records the exact provenance, source files, authors, publications,
 
   - The Scattone classifications are independently reproduced in two committed scholarly sources: Alexeev–Engel–Thompson arXiv:1205.3144 (`ksba.tex`:256,263) gives the unique degree-2 cusp and four Type II labels; arXiv:2502.04301 (`main.tex`:274–296) states the isotropic-plane correspondence and gives the nine degree-4 generalized types. The extractor parses their actual TeX classifications and checks the class counts. It does not require the copyrighted local Scattone memoir. The memoir remains the cited original publication, not a distributed source file.
 
-- **Extraction**: `uv run references/extract/k3_strata.py`.
+- **Extraction**: `uv run references/extract/k3_strata.py`. Degree-two summands use the provider order $E>D>A$, with decreasing rank within a letter. The established outer fixture order is retained by sorting on the pre-normalization lexicographic labels, rather than re-sorting the canonical labels.
 
 - **Removed**: the "$2^{\omega(d)-1}$ zero-dimensional cusps" family attributed to Attwell-Duval. No source for it is vendored or known, and for squarefree $d$ the Eichler-criterion count is one cusp, which contradicts it. The previous degree-4 labels included $A_{17}$ and $D_{10}+E_7$ (degree-2 labels) and used $A_1$ where the classification has $\langle-4\rangle$.
 

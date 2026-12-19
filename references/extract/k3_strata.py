@@ -35,6 +35,7 @@ SCATTONE = "F. Scattone, On the compactification of moduli spaces for algebraic 
 TARGET = Path("tests/fixtures/k3_modular_strata.json")
 DEGREE_TWO = ARXIV / "1205.3144/ksba.tex"
 DEGREE_FOUR = ARXIV / "2502.04301/main.tex"
+NORM_TWO_LETTER_ORDER = {"E": 0, "D": 1, "A": 2}
 
 
 def cite(path: Path, first: int, last: int, *needles: str) -> dict[str, str]:
@@ -49,6 +50,17 @@ def root_systems(source: str) -> list[str]:
     components = re.findall(r"(?:\\mathrm\{([ADE])\}|(?<![a-zA-Z])([ADE]))\s*_\s*(?:\{\s*(\d+(?:\s*\d)*)\s*\}|(\d+))(?:\s*\^\s*\{\s*(\d+)\s*\})?", source)
     assert components, "no ADE factors recognized"
     return [f"{a or b}{int((n or bare).replace(' ', ''))}" for a, b, n, bare, exponent in components for _ in range(int(exponent or "1"))]
+
+
+def canonical_root_type(label: str) -> str:
+    """Serialize ADE summands in the provider's canonical order."""
+    def component_key(component: str) -> tuple[int, int, str]:
+        match = re.fullmatch(r"([ADE])(\d+)", component)
+        assert match is not None, f"invalid ADE component {component!r}"
+        letter, rank = match.groups()
+        return NORM_TWO_LETTER_ORDER[letter], -int(rank), component
+
+    return "+".join(sorted(label.split("+"), key=component_key))
 
 
 def main() -> None:
@@ -70,7 +82,10 @@ def main() -> None:
             factors = []
         two_types.append("+".join(factors + root_systems(label)))
     assert len(two_types) == 4, two_types
-    two_types = sorted("+".join(sorted(t.split("+"))) for t in two_types)
+    two_types = [canonical_root_type(t) for t in two_types]
+    # Preserve the frozen outer list's established order by sorting on its
+    # pre-normalization lexicographic spellings, not on the canonical labels.
+    two_types.sort(key=lambda t: "+".join(sorted(t.split("+"))))
     assert len(set(two_types)) == 4
 
     two_boundary = cite(DEGREE_TWO, 252, 256, "four curves", "single point")

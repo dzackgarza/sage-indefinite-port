@@ -28,7 +28,9 @@ from sage_extensions.categories.abstract_categories.products import (
 )
 from sage_extensions.categories.isotropic_orbits import (
     FlagType,
+    _chamber_planes_through_line,
     _graded_orientation_signs,
+    _hyperbolic_completion,
     _marked_isotropic_category,
     _marked_isotropic_object,
     _orientation_group_elements,
@@ -3816,7 +3818,19 @@ def primitive_marking_classes(category: Category, source: Parent | Morphism, lat
                 source_basis = tuple(source.module_generators())
                 if any(source.b(left, right) != 0 for left in source_basis for right in source_basis):
                     raise ValueError("mixed degenerate Gram sublattices require their radical/glue classification")
-                classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
+                planes = None
+                if (rank == 2 and lattice.is_nondegenerate() and lattice.is_even() is True
+                        and abs(int(lattice.determinant())) in (2, 4)):
+                    lines = lattice.O().isotropic_orbit_representatives(1)
+                    if len(lines) == 1:
+                        line = next(iter(lines))
+                        planes = _chamber_planes_through_line(
+                            lattice, line, _hyperbolic_completion(lattice, line)
+                        )
+                if planes is not None:
+                    classes = tuple(ARROWS.object(plane.inclusion()) for plane in planes)
+                else:
+                    classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
         case OrientedIsotropicFlags():
             # A full oriented marked object has the ambient lattice as its
             # underlying parent. Reading source.rank() would therefore

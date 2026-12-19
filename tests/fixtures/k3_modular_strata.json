@@ -48,10 +48,10 @@
       "point_curve_incidences": 4
     },
     "type_ii_root_types": [
-      "A1+D16",
-      "A1+E8+E8",
+      "D16+A1",
+      "E8+E8+A1",
       "A17",
-      "D10+E7"
+      "E7+D10"
     ],
     "source": {
       "boundary": {
