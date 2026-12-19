@@ -3818,19 +3818,25 @@ def primitive_marking_classes(category: Category, source: Parent | Morphism, lat
                 source_basis = tuple(source.module_generators())
                 if any(source.b(left, right) != 0 for left in source_basis for right in source_basis):
                     raise ValueError("mixed degenerate Gram sublattices require their radical/glue classification")
-                planes = None
-                if (rank == 2 and lattice.is_nondegenerate() and lattice.is_even() is True
-                        and abs(int(lattice.determinant())) in (2, 4)):
-                    lines = lattice.O().isotropic_orbit_representatives(1)
-                    if len(lines) == 1:
-                        line = next(iter(lines))
-                        planes = _chamber_planes_through_line(
-                            lattice, line, _hyperbolic_completion(lattice, line)
-                        )
-                if planes is not None:
-                    classes = tuple(ARROWS.object(plane.inclusion()) for plane in planes)
-                else:
-                    classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
+                match rank == 2, lattice.is_nondegenerate(), lattice.is_even(), abs(int(lattice.determinant())) in (2, 4):
+                    case True, True, True, True:
+                        match tuple(lattice.O().isotropic_orbit_representatives(1)):
+                            case (line,):
+                                match _chamber_planes_through_line(lattice, line, _hyperbolic_completion(lattice, line)):
+                                    case tuple() as planes:
+                                        classes = tuple(ARROWS.object(plane.inclusion()) for plane in planes)
+                                    case None:
+                                        classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
+                                    case _ as unreachable:
+                                        raise AssertionError(unreachable)
+                            case () | (_, _, *_):
+                                classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
+                            case _ as unreachable:
+                                raise AssertionError(unreachable)
+                    case (False, _, _, _) | (_, False, _, _) | (_, _, False, _) | (_, _, None, _) | (_, _, _, False):
+                        classes = tuple(ARROWS.object(lattice.primitive_isotropic_subobject(*basis).inclusion()) for basis in INDUCTION.isotropic_flag_bases(lattice, (rank,)))
+                    case _ as unreachable:
+                        raise AssertionError(unreachable)
         case OrientedIsotropicFlags():
             # A full oriented marked object has the ambient lattice as its
             # underlying parent. Reading source.rank() would therefore
