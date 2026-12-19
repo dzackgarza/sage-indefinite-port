@@ -10,7 +10,7 @@ The Dutour Sikirić–Hulek definition is `Gamma_h = pi_N^-1(pi_M(O(M,h)))` with
 
 ## Defect and design constraint
 
-At provider `4075696e65a293740cf8380c1b04f569b0c9d98d`, `_character_intersection_generating_morphism` computes `q.index()` and unconditionally calls `finite_index_schreier_generating_morphism`. Its Schreier construction enumerates explicit coset representatives. The surjection and unchanged fixtures give `|O(q_N)| = 46,998,591,897,600` and `group_order = 1` for case_87, so this route must enumerate 46,998,591,897,600 cosets for the stable positive case. Per-coset and facet optimization cannot remove that lower bound.
+At provider `4075696e65a293740cf8380c1b04f569b0c9d98d`, `_character_intersection_generating_morphism` computes `q.index()` and unconditionally calls `finite_index_schreier_generating_morphism`. Its Schreier construction enumerates explicit coset representatives. The surjection and unchanged fixtures give `|O(q_N)| = 46,998,591,897,600` and `group_order = 1` for case_87, so this route must enumerate at least 46,998,591,897,600 cosets for the stable positive case. Per-coset and facet optimization cannot remove that lower bound.
 
 The independently accepted design preserves the existing Sage subgroup operation and supplies the missing mathematical construction: a proved finite generating family of the integral discriminant/character kernel, augmented by the provider's checked lifts of generators of the allowed finite image. `OrthogonalCharacterQuotient.subgroup_generator_lifts` supplies the latter and explicitly disclaims full-subgroup generation. No new public option, result type or caller-supplied algorithm choice is introduced.
 
@@ -32,15 +32,15 @@ Paths: `src/sage_indefinite_port/indefinite/**`, `references/**`
 
 Use T001's stable-positive kernel and the provider's maintained `discriminant_generator_lifts()` to supply the exact infinite integral `Gamma_h` generating family through the existing subgroup boundary, replacing the full-coset Schreier route for this consumer. Do not reimplement the provider's finite-image quotient or checked lifts in the port. Retain a witness/factorization argument distinguishing the kernel family from the image lifts.
 
-Acceptance: the consumer obtains exact integral generators without building the full finite quotient; the image of the returned generators equals the retained finite image, every lift is admitted by `Gamma_h`, and the residual-kernel argument proves generation of the whole subgroup. case_87 exercises trivial-image composition independently of image-lift enumeration.
+Acceptance: the consumer obtains exact integral generators without building the full finite quotient; the image of the returned generators equals the retained finite image, every lift is admitted by `Gamma_h`, and the residual-kernel argument proves generation of the whole subgroup. The public operation preserves exact integral stabilizers and required transporter/Schreier behavior integral to the consumer, without requiring per-facet optimization. case_87 exercises trivial-image composition independently of image-lift enumeration.
 
 ### Unit 3: T003 — reproduce the published consumers
 
 Paths: `src/sage_indefinite_port/indefinite/**`, `references/**`
 
-Run the smallest actual public specimens for trivial and nontrivial allowed images and verify exact image orders and orbit results against the unchanged fixtures. Retain a fast known case as a control, alongside case_87's stable-positive extreme. Then complete all 87 unchanged `test_enriques_modular_groups_match_dutour_sikiric_hulek` cases at one published port/provider pair. Record actual finished outcomes and any mathematical failure separately from an unrun or incomplete case.
+Run the smallest actual public specimens for trivial and nontrivial allowed images and verify exact image orders and orbit results against the unchanged fixtures. Retain a fast known case as a control, alongside case_87's stable-positive extreme. Compare actual public group actions and exact facet orbit/stabilizer records against independently known nontrivial and fast controls, preserving exact integral stabilizers and required transporter/Schreier behavior rather than accepting finite-image substitutes. Then complete all 87 unchanged `test_enriques_modular_groups_match_dutour_sikiric_hulek` cases at one published port/provider pair. Record actual finished per-case runtimes and outcomes, with unrun, timed-out, incomplete and mathematically failed cases reported separately and never converted into finished runtime results. Keep #64's aggregate six-hour condition at its existing owner.
 
-Acceptance: all 87 published group orders and line/plane/flag orbit tuples match, through the same public route, at the common delivered revision. No skip, expected failure, altered fixture, finite-image substitute or reduced parameter domain is allowed.
+Acceptance: all 87 published group orders and line/plane/flag orbit tuples match through the same public route at one common delivered revision. Exact integral stabilizers, required transporter/Schreier behavior, actual public group actions and exact facet orbit/stabilizer records agree with independently known nontrivial and fast controls. Every completed per-case execution records its actual finished runtime. No skip, expected failure, altered fixture, finite-image substitute, reduced parameter domain, required per-facet optimization or timeout lower bound presented as a finished runtime is allowed.
 
 ## Existing evidence and test authority
 
