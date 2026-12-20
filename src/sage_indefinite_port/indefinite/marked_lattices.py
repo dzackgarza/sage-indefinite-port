@@ -54,6 +54,7 @@ from sage_indefinite_port.indefinite.isotropic_induction import (
     IsotropicInduction,
     UnsupportedRankError,
 )
+from sage_indefinite_port.indefinite.character_kernels import install as _install_finite_image_kernel_generators
 from sage_indefinite_port.indefinite.lorentzian_cells import (
     NONNEGATIVE_SQUARES,
     MarkedCellOrbitAlgorithm,
@@ -70,6 +71,8 @@ FLAGS = Cat().Mor(FiniteOrdinalCategory(3), LATTICES)
 
 RECURSION = EichlerRecursion()
 INDUCTION = IsotropicInduction(RECURSION)
+
+_install_finite_image_kernel_generators()
 
 
 def _zero_form_orthogonal_generators(ambient, linear_generators):
