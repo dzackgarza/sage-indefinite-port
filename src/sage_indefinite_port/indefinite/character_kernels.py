@@ -379,6 +379,9 @@ def _generating_morphism(subgroup, intersected_subgroups=None):
     return cover._corestrict_to_subgroup(subgroup)
 
 
+_CERTIFICATE_CACHE = {}
+
+
 def _exact_datum_image_certificate(quotient, representative):
     r"""Certify the line datum's image from the exact integral stabilizer family.
 
@@ -391,9 +394,29 @@ def _exact_datum_image_certificate(quotient, representative):
     compared here with the ambient image's stabilizer of the divided-class set,
     exactly as in the generic certificate. No finite image element or coset is
     enumerated.
+
+    The discriminant branch below reads only ``quotient.lattice``, the ambient
+    character map, the ambient line stabilizer and the integral stabilizer
+    family of ``representative``. All of these are data of ``(L, line)``: the
+    ambient group ``O(L)`` and the line stabilizer ``Stab_{O(L)}(line)`` do not
+    depend on which character-kernel subgroup ``quotient`` is attached to. The
+    Enriques family evaluates one such quotient per polarization (87 quotients)
+    over the same lattice and the same isotropic lines, so the certificate is
+    cached by ``(lattice, representative)``. This is the ambient datum's index,
+    not a subgroup-dependent quantity; the sign-only branch is left uncached.
     """
     if not quotient._has_discriminant:
         return _original_general_image_certificate(quotient, representative)
+    key = (quotient.lattice, representative)
+    if key in _CERTIFICATE_CACHE:
+        return _CERTIFICATE_CACHE[key]
+    result = _compute_exact_datum_image_certificate(quotient, representative)
+    _CERTIFICATE_CACHE[key] = result
+    return result
+
+
+def _compute_exact_datum_image_certificate(quotient, representative):
+    r"""The discriminant-branch computation cached by :func:`_exact_datum_image_certificate`."""
 
     from sage.libs.gap.libgap import libgap
 
