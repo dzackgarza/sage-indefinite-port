@@ -73,6 +73,28 @@ class `{c, -c}` by GAP order and inclusion in the same finite permutation
 model. This is the same index-one certificate, obtained from a proved complete
 generator family rather than from an uncompleted lattice-orbit sweep.
 
+## Faithful double-coset splitting for boundary orbits
+
+The provider's joint-character ``splitting_isometries_from_stabilizer_image``
+computes ``chi(Gamma) \ chi(O(L)) / chi(Stab)`` inside
+``IsomorphismPermGroup`` of the full direct product of character factors. For
+the Enriques anti-invariant lattice that product has order ``9.4e13``, so GAP
+chooses a regular permutation representation of that degree and does not
+return. The same double cosets are computed instead in the provider's faithful
+factor-permutation model ``_permutation_of_key``: each discriminant factor acts
+on the finite discriminant module and each sign factor on two points, so the
+permutation degree is bounded by the discriminant module rather than by the
+group order. When the discriminant engine multiplies on the right, the owned
+product law is read in the opposite GAP order; swapping the two sides of the
+double cosets and inverting each representative transports the transversal back
+to ``chi(Gamma) \ chi(O(L)) / chi(Stab)``. Every representative is rewritten as
+a word in the ambient integral generators by the word section of that faithful
+model and checked against the character permutation. This preserves exact
+integral stabilizers and transporter/Schreier semantics: only the finite-image
+model in which the double cosets are computed changes, not the split itself.
+The route is cross-checked against the provider's direct-product route on
+small nonabelian joint-character quotients (identical double-coset sets).
+
 ## Enriques specialization
 
 For the anti-invariant lattice `N = U + U(2) + E8(-2)`, the consumer's joint
@@ -80,11 +102,17 @@ character is the discriminant action together with the real-spinor character;
 its kernel is `ker(rho_N) cap O^+(N)`. The finite image is generated from the
 port's selected integral `O(N)` generators, and each retained Schreier word is
 evaluated in that same owned orthogonal group. The allowed image of `Gamma_h`
-is `pi_M(O(M,h))`, and the provider's checked
-`discriminant_generator_lifts()` supplies its integral lifts. The two families
-are admitted by the same predicate subgroup, so their union is the requested
-infinite integral `Gamma_h` generating family, including case 87 with trivial
-finite image.
+is `pi_M(O(M,h))`. Its integral lifts are obtained as words in the ambient
+generators from a section of the faithful permutation model of the joint
+character: intersect that model's image with the retained finite-image
+condition, rewrite each generator of the intersection through the fixed word
+section, and check both its character permutation and its admission by the
+predicate subgroup. The generated order is checked against the retained image.
+The provider's generic direct lift routine is not used here: on the Enriques
+quotient it would first build the full joint image of order
+`46,998,591,897,600`. The two families are admitted by the same predicate
+subgroup, so their union is the requested infinite integral `Gamma_h`
+generating family, including case 87 with trivial finite image.
 
 The paper authority for the subgroup definition and its boundary counts is
 `references/vendor/arxiv/2302.01679/Enriques_compu_rev.tex:481-505` and

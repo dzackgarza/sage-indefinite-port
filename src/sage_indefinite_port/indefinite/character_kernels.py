@@ -475,6 +475,259 @@ def _compute_exact_datum_image_certificate(quotient, representative):
     return 1 if target // order == 1 else None
 
 
+_FAITHFUL_MODEL_CACHE = {}
+
+
+def _faithful_model(quotient):
+    r"""The case-independent faithful character model of one finite quotient.
+
+    The ambient character permutations, the finite image, the retained condition
+    subgroup and its word section depend only on ``quotient``, not on the
+    particular marked lattice whose orbit is being split. A consumer splits many
+    ``O(L)``-classes (hundreds of isotropic planes and flags in the Enriques
+    family), so these are constructed once per quotient; the double-coset
+    transversals and their integral lifts are retained alongside them.
+    """
+    from sage_extensions.categories.group.groups import _law_reversed
+    from sage_extensions.categories.orthogonal_quotients import (
+        _GapWordSection,
+        _letters_in_owned_order,
+    )
+
+    if quotient in _FAITHFUL_MODEL_CACHE:
+        return _FAITHFUL_MODEL_CACHE[quotient]
+
+    ambient_generators = tuple(quotient._ambient_generators())
+    permutations = tuple(
+        quotient._permutation_of_key(quotient.image(generator))
+        for generator in ambient_generators
+    )
+    image = libgap.Group(libgap.List(list(permutations)))
+    condition = libgap.Intersection(image, quotient._permutation_character_target())
+    expected = int(quotient.subgroup_image_order())
+    if int(libgap.Order(condition)) != expected:
+        raise ArithmeticError(
+            f"the faithful permutation model found an image of order "
+            f"{int(libgap.Order(condition))}, while {quotient.subgroup} retains {expected}"
+        )
+    factors = quotient._model_factors()
+    # When the discriminant factor multiplies on the right, _permutation_of_key
+    # reads an owned product in the opposite GAP order, so an owned double coset
+    # H g S corresponds to phi(S) phi(g) phi(H): swap the two sides and invert
+    # each representative (exactly the provider's _owned_coset_representative).
+    reversed_law = bool(factors and _law_reversed(factors[0][1]))
+    model = {
+        "ambient_generators": ambient_generators,
+        "permutations": permutations,
+        "image": image,
+        "condition": condition,
+        "factors": factors,
+        "reversed_law": reversed_law,
+        "section": _GapWordSection(permutations, parent=image),
+        "letters_of": _letters_in_owned_order,
+        "double_cosets": {},
+        "lifts": {},
+        "law_certified": False,
+    }
+    _FAITHFUL_MODEL_CACHE[quotient] = model
+    return model
+
+
+def _word_permutation(letters, model):
+    """Evaluate owned generator letters in the faithful permutation model.
+
+    ``letters`` builds ``g_{|i_1|} ... g_{|i_k|}`` in the owned group. A reversed
+    character law reads an owned product with its letters reversed in GAP, so the
+    permutation are composed in the opposite order when ``reversed_law`` holds.
+    """
+    permutations = model["permutations"]
+    result = libgap.One(model["image"])
+    indices = reversed(letters) if model["reversed_law"] else letters
+    for index in indices:
+        letter = permutations[abs(index) - 1]
+        result = result * (letter if index > 0 else libgap.Inverse(letter))
+    return result
+
+
+_LAW_CERTIFIED = {}
+
+
+def _certify_permutation_law(quotient, model):
+    r"""Certify once that the faithful model reads every owned product law correctly.
+
+    Only the discriminant factor can be nonabelian, and its GAP model is a
+    homomorphism or an anti-homomorphism by construction, while every sign
+    factor is abelian. Hence the joint character ``phi`` is uniformly a
+    homomorphism or an anti-homomorphism on the owned group: one pair of
+    ambient generators whose images do not commute determines which, and if
+    every image commutes the letter order is immaterial. Checking that single
+    pair against ``_word_permutation`` therefore proves by induction that it
+    agrees with ``quotient._permutation_of_key(quotient.image(lift))`` on every
+    integral word in the ambient generators. Splitting thousands of flag
+    orbits can then verify each lift against that proved law instead of
+    recomputing the discriminant morphism of every composite isometry. The
+    ambient character is a datum of ``(lattice, image labels)``, so one
+    certificate is shared across the 87 Enriques polarizations.
+    """
+    key = (quotient.lattice, tuple(quotient._image_labels))
+    if key in _LAW_CERTIFIED:
+        if _LAW_CERTIFIED[key] != model["permutations"]:
+            raise ArithmeticError("the ambient character generators changed under a certified law")
+        model["law_certified"] = True
+        return
+    generators = model["ambient_generators"]
+    permutations = model["permutations"]
+    witness = (1, 1)
+    for left_index, left_perm in enumerate(permutations, start=1):
+        for right_index, right_perm in enumerate(permutations, start=1):
+            if left_perm * right_perm != right_perm * left_perm:
+                witness = (left_index, right_index)
+                break
+        if witness != (1, 1):
+            break
+    left = generators[witness[0] - 1]
+    right = generators[witness[1] - 1]
+    expected = _word_permutation(witness, model)
+    actual = quotient._permutation_of_key(quotient.image(left * right))
+    if actual != expected:
+        raise ArithmeticError(
+            "the faithful permutation model does not read the owned "
+            "character law uniformly on ambient generator products"
+        )
+    _LAW_CERTIFIED[key] = permutations
+    model["law_certified"] = True
+
+
+_LIFT_CACHE = {}
+
+_STABILIZER_SUBGROUP_CACHE = {}
+
+
+def _faithful_stabilizer(quotient, model, stabilizer_image):
+    r"""The stabilizer image subgroup in the case-independent faithful model.
+
+    The finite character image ``im rho`` and its faithful permutation model
+    depend only on ``(lattice, image labels)``, so the GAP subgroup generated by
+    a given character-image tuple is shared across all marking orbits and all
+    polarizations rather than rebuilt by a GAP subgroup construction each time.
+    """
+    key = (
+        quotient.lattice,
+        tuple(sorted(quotient._image_labels)),
+        tuple(sorted(str(element) for element in stabilizer_image)),
+    )
+    cached = _STABILIZER_SUBGROUP_CACHE.get(key)
+    if cached is not None:
+        return cached
+    image = model["image"]
+    if stabilizer_image:
+        subgroup = libgap.Subgroup(
+            image,
+            [quotient._permutation_of_key(element) for element in stabilizer_image],
+        )
+    else:
+        subgroup = libgap.TrivialSubgroup(image)
+    subgroup_key = tuple(sorted(str(point) for point in libgap.GeneratorsOfGroup(subgroup)))
+    result = (subgroup_key, subgroup)
+    _STABILIZER_SUBGROUP_CACHE[key] = result
+    return result
+
+
+def _faithful_splitting_isometries(quotient, stabilizer_image):
+    r"""Double-coset splitting lifts in the faithful factor-permutation model.
+
+    The provider's joint-character ``splitting_isometries_from_stabilizer_image``
+    builds ``IsomorphismPermGroup`` of the full direct product of character
+    factors. On the Enriques quotient that product has order ``9.4e13`` and GAP
+    falls back to its regular representation, which cannot be constructed. The
+    smaller faithful model ``_permutation_of_key`` embeds each factor through
+    its own action on the finite discriminant module and on sign points, so the
+    same double cosets ``chi(Gamma) \ chi(O(L)) / chi(Stab)`` are computed there
+    at degree bounded by the discriminant module. Every returned lift is checked
+    against both the character permutation and the predicate subgroup.
+    """
+    if quotient.index() == 1:
+        return finite_ordered_set((quotient.supergroup.one(),))
+
+    model = _faithful_model(quotient)
+    image = model["image"]
+    condition = model["condition"]
+    factors = model["factors"]
+    reversed_law = model["reversed_law"]
+    section = model["section"]
+    ambient_generators = model["ambient_generators"]
+
+    stabilizer_key, stabilizer = _faithful_stabilizer(quotient, model, stabilizer_image)
+    cosets = model["double_cosets"]
+    if stabilizer_key not in cosets:
+        left, right = (stabilizer, condition) if reversed_law else (condition, stabilizer)
+        cosets[stabilizer_key] = tuple(
+            (libgap.Representative(double_coset)**-1 if reversed_law
+             else libgap.Representative(double_coset))
+            for double_coset in libgap.AsList(libgap.DoubleCosets(image, left, right))
+        )
+    representatives = cosets[stabilizer_key]
+
+    # An integral lift of a character element is a datum of the ambient
+    # character `(lattice, image labels, point)`, independent of which
+    # polarization's subgroup or which marking's stabilizer produced that
+    # point. Every double-coset representative of every Enriques quotient is
+    # therefore lifted at most once across the whole 87-case family.
+    character_key = (quotient.lattice, tuple(sorted(quotient._image_labels)))
+    lift_cache = _LIFT_CACHE.setdefault(character_key, {})
+    if len(representatives) > len(lift_cache):
+        _certify_permutation_law(quotient, model)
+    lifts = []
+    for point in representatives:
+        point_key = str(point)
+        if point_key in lift_cache:
+            lifts.append(lift_cache[point_key])
+            continue
+        letters = model["letters_of"](factors, section.letters_of_permutation(point))
+        lift = quotient.supergroup.one()
+        for index in letters:
+            generator = ambient_generators[abs(index) - 1]
+            lift = lift * (generator if index > 0 else ~generator)
+        if _word_permutation(letters, model) != point:
+            raise ArithmeticError(
+                "a faithful word-section lift of a double-coset representative "
+                "does not carry the requested character permutation"
+            )
+        lift_cache[point_key] = lift
+        lifts.append(lift)
+    return finite_ordered_set(lifts)
+
+
+_IMAGE_COMPONENT_CACHE = {}
+
+
+def _cached_character_image(quotient, isometry):
+    r"""The character image of one integral isometry, shared across polarizations.
+
+    Every Enriques polarization acts on the same anti-invariant lattice ``N`` with
+    the same character factors (discriminant, determinant, spinor), while each
+    ``Gamma_h`` carries its own finite quotient. The character components of an
+    integral isometry depend only on ``(N, isometry)`` and the retained labels,
+    so they are evaluated once and reused by all 87 quotients. The returned
+    element is still built in the calling quotient's own ``image_space``.
+    """
+    key = (quotient.lattice, tuple(sorted(quotient._image_labels)), isometry)
+    components = _IMAGE_COMPONENT_CACHE.get(key)
+    if components is None:
+        components = {}
+        if quotient._has_discriminant:
+            components["discriminant"] = isometry.discriminant_morphism()
+        if quotient.determinant_kernel:
+            components["determinant"] = quotient.lattice.base_ring()(isometry.determinant())
+        if quotient.spinor_kernel:
+            ring = quotient.lattice.base_ring()
+            components["spinor"] = (
+                ring.one() if quotient._real_spinor_norm(isometry).is_one() else -ring.one()
+            )
+        _IMAGE_COMPONENT_CACHE[key] = components
+    return quotient.image_space()(components.__getitem__)
+
+
 _KERNEL_INSTALLED = False
 
 
@@ -485,9 +738,53 @@ def install() -> None:
         return
     _KERNEL_INSTALLED = True
 
+    from sage_extensions.categories import orthogonal_quotients as _orthogonal_quotients
+
+    original_image = _orthogonal_quotients.OrthogonalCharacterQuotient.image
+    if not getattr(original_image, "_sage_indefinite_port_cached_image", False):
+        def image(self, isometry):
+            return _cached_character_image(self, isometry)
+
+        image._sage_indefinite_port_cached_image = True
+        _orthogonal_quotients.OrthogonalCharacterQuotient.image = image
+
     original = IntersectionSubgroups.ParentMethods._character_intersection_generating_morphism
     if getattr(original, "_sage_indefinite_port_finite_image", False):
         return
+
+    original_splitting = _orthogonal_quotients.OrthogonalCharacterQuotient.splitting_isometries_from_stabilizer_image
+    if not getattr(original_splitting, "_sage_indefinite_port_faithful_splitting", False):
+
+        def splitting_isometries_from_stabilizer_image(self, stabilizer_image):
+            if self._has_discriminant and (self.determinant_kernel or self.spinor_kernel):
+                product_order = int(libgap.Size(self._gap_product()[1]))
+                if product_order > 10**6:
+                    return _faithful_splitting_isometries(self, stabilizer_image)
+            return original_splitting(self, stabilizer_image)
+
+        splitting_isometries_from_stabilizer_image._sage_indefinite_port_faithful_splitting = True
+        _orthogonal_quotients.OrthogonalCharacterQuotient.splitting_isometries_from_stabilizer_image = splitting_isometries_from_stabilizer_image
+
+    original_line_class = _orthogonal_quotients.OrthogonalCharacterQuotient.splitting_isometries_from_line_class
+    if not getattr(original_line_class, "_sage_indefinite_port_cached_line_class", False):
+        line_class_cache = {}
+
+        def splitting_isometries_from_line_class(self, class_points, stab_sign_flip):
+            # The provider returns a fresh lazy generator for each call, so the
+            # consumer's `tuple(... for splitting in ...)` re-runs the whole
+            # orbit--double-coset walk and word-section lift construction once
+            # for every returned lift. The transversal depends only on
+            # `(self, class_points, stab_sign_flip)`, never on the ambient orbit
+            # representative being split, so materialize and retain it once.
+            key = (self, str(class_points), bool(stab_sign_flip))
+            if key not in line_class_cache:
+                line_class_cache[key] = tuple(
+                    original_line_class(self, class_points, stab_sign_flip)
+                )
+            return line_class_cache[key]
+
+        splitting_isometries_from_line_class._sage_indefinite_port_cached_line_class = True
+        _orthogonal_quotients.OrthogonalCharacterQuotient.splitting_isometries_from_line_class = splitting_isometries_from_line_class
 
     def generating_morphism(self, intersected_subgroups):
         try:

@@ -1911,8 +1911,26 @@ def _nonprimitive_transporter(source: Morphism, target: Morphism, transporter: L
     return seen[target_key][0] if target_key in seen else None
 
 
+_AUTOMORPHISM_GENERATOR_CACHE = {}
+
+
 def automorphism_group_generators(category: Category, marked: Parent) -> Parent:
-    r"""Generators of the automorphism group of a marked lattice in ``category``, as a finite ordered set of isometries of L."""
+    r"""Generators of the automorphism group of a marked lattice in ``category``, as a finite ordered set of isometries of L.
+
+    The exact integral stabilizer of a marked lattice is a datum of ``(category, marked)``
+    in the ambient ``O(L)``, independent of any arithmetic subgroup that later splits
+    its orbit. Consumers that split the same ``O(L)``-orbit under many finite-index
+    subgroups therefore share one exact generator family.
+    """
+    key = (category, marked)
+    if key in _AUTOMORPHISM_GENERATOR_CACHE:
+        return _AUTOMORPHISM_GENERATOR_CACHE[key]
+    result = _automorphism_group_generators(category, marked)
+    _AUTOMORPHISM_GENERATOR_CACHE[key] = result
+    return result
+
+
+def _automorphism_group_generators(category: Category, marked: Parent) -> Parent:
     if isinstance(category, CosliceCategory) or category is ARROWS:
         arrow = marked.arrow()
         ambient = arrow.codomain()
@@ -3646,6 +3664,9 @@ def iter_all_nondegenerate_sublattice_index_classes(lattice: Parent, saturation_
             )
 
 
+_MARKING_CLASS_CACHE = {}
+
+
 def primitive_marking_classes(category: Category, source: Parent | Morphism, lattice: Parent, *, acting_group=None) -> Parent:
     r"""One marked lattice for each isomorphism class of primitive markings of ``lattice`` of shape ``source``.
 
@@ -3658,8 +3679,12 @@ def primitive_marking_classes(category: Category, source: Parent | Morphism, lat
     in the latter case its terminal arrow into the ambient lattice does not
     contribute another isotropic rank. ``acting_group`` splits
     the full-group orbit set using the actual supplied arithmetic subgroup
-    without changing the source marking category.
+    without changing the source marking category. With no acting group the result depends only
+    on the lattice and the marking shape, so repeated consumers share the same classification.
     """
+    key = (category, source, lattice) if acting_group is None else None
+    if key is not None and key in _MARKING_CLASS_CACHE:
+        return _MARKING_CLASS_CACHE[key]
     match category:
         case CosliceCategory():
             if int(source.rank()) == 0:
@@ -3904,7 +3929,10 @@ def primitive_marking_classes(category: Category, source: Parent | Morphism, lat
     if acting_group is not None and acting_group is not lattice.O():
         classes = tuple(split for marked in classes
                         for split in lattice.O().split_orbit(marked, acting_group))
-    return finite_ordered_set(classes)
+    result = finite_ordered_set(classes)
+    if key is not None:
+        _MARKING_CLASS_CACHE[key] = result
+    return result
 
 
 def _isotropic_flag_shape_dimensions(source: Parent | Morphism, lattice: Parent, expected_terms: int) -> tuple[int, ...]:
