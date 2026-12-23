@@ -52,8 +52,15 @@ class _WordProgram:
         self._levels.append(reduced)
         return len(self._levels) - 1
 
-    def evaluate_levels(self, levels, matrices=None) -> dict[int, tuple]:
-        """Evaluate several levels as integral matrices in one pass."""
+    def evaluate_levels(self, levels, matrices=None, *, reversed_law: bool = True) -> dict[int, tuple]:
+        """Evaluate several levels as integral matrices in one pass.
+
+        A GAP word records the permutation product of its letters in GAP order.
+        When the owned character is a homomorphism, the same letter order gives
+        the integral product; when it is an anti-homomorphism, the integral
+        product reads the letters in the opposite order. ``reversed_law`` is the
+        uniform law of the ambient character's finite model.
+        """
         if matrices is None:
             from sage_indefinite_port.indefinite.recursive import _column_matrix
 
@@ -109,9 +116,7 @@ class _WordProgram:
             for idx in sorted(req):
                 parent, indices = self._levels[position][idx]
                 result = one
-                # The finite permutation model reverses morphism composition,
-                # so a GAP word is evaluated in the owned group in reverse.
-                for j in reversed(indices):
+                for j in (reversed(indices) if reversed_law else indices):
                     if j > 0:
                         factor = values[parent][j - 1]
                     else:
@@ -234,11 +239,12 @@ def _joint_kernel_generators(quotient):
         quotient._permutation_of_key(quotient.image(generator))
         for generator in generators
     )
+    image = libgap.Group(libgap.List(list(permutations)))
     program = _WordProgram(generators)
     free = libgap.FreeGroup(len(generators))
     hom = libgap.GroupHomomorphismByImages(
         free,
-        libgap.Group(libgap.List(list(permutations))),
+        image,
         libgap.GeneratorsOfGroup(free),
         libgap.List(list(permutations)),
     )
@@ -267,11 +273,15 @@ def _joint_kernel_generators(quotient):
         if permutations:
             kernel_levels.append(level)
 
+    from sage_extensions.categories.group.groups import _law_reversed
+
     from sage_indefinite_port.indefinite.recursive import _isometry_from_column_matrix
 
+    factors = quotient._model_factors()
+    reversed_law = bool(factors and _law_reversed(factors[0][1]))
     matrices = _base_matrices(generators)
     lattice = generators[0].domain()
-    evaluated = program.evaluate_levels(kernel_levels, matrices)
+    evaluated = program.evaluate_levels(kernel_levels, matrices, reversed_law=reversed_law)
     kernel_generators = []
     seen = set()
     for kernel_level in kernel_levels:
@@ -281,6 +291,10 @@ def _joint_kernel_generators(quotient):
                 continue
             seen.add(key_m)
             element = _isometry_from_column_matrix(lattice, lattice, entry)
+            # Certify that the evaluated integral word really lies in the
+            # character kernel under the model's actual product law.
+            if quotient._permutation_of_key(quotient.image(element)) != libgap.One(image):
+                raise ArithmeticError("an evaluated Schreier kernel word is not in the character kernel")
             kernel_generators.append(element)
     if not kernel_generators:
         kernel_generators.append(ambient.one())
@@ -728,6 +742,25 @@ def _cached_character_image(quotient, isometry):
     return quotient.image_space()(components.__getitem__)
 
 
+_PRODUCT_ORDER_CACHE = {}
+
+
+def _joint_product_order(quotient) -> int:
+    r"""Order of the full direct product of the quotient's character factors.
+
+    The product order is a datum of ``(lattice, image labels)``, independent of
+    the polarization's subgroup and of the marking orbit being split. On the
+    Enriques lattice its GAP direct product has order ``9.4e13``, so its size
+    is certified once per ambient character rather than rebuilt for every orbit.
+    """
+    key = (quotient.lattice, tuple(sorted(quotient._image_labels)))
+    order = _PRODUCT_ORDER_CACHE.get(key)
+    if order is None:
+        order = int(libgap.Size(quotient._gap_product()[1]))
+        _PRODUCT_ORDER_CACHE[key] = order
+    return order
+
+
 _KERNEL_INSTALLED = False
 
 
@@ -757,7 +790,7 @@ def install() -> None:
 
         def splitting_isometries_from_stabilizer_image(self, stabilizer_image):
             if self._has_discriminant and (self.determinant_kernel or self.spinor_kernel):
-                product_order = int(libgap.Size(self._gap_product()[1]))
+                product_order = _joint_product_order(self)
                 if product_order > 10**6:
                     return _faithful_splitting_isometries(self, stabilizer_image)
             return original_splitting(self, stabilizer_image)
