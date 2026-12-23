@@ -1,0 +1,9 @@
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:660 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> Lebesgue direct sum over Nonnegative extended real numbers accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
+DEBUG    dzack_research.preamble.categories.modules.module_morphisms.module_morphisms:module_morphisms.py:660 Elementwise module morphism Module over Real Field on Classes in the multilinear tensor presentation -> L^1(R), modulo almost-everywhere equality accepted without exhaustive linearity verification; the source is not represented as finite
+DEBUG    dzack_research.preamble.categories.modules.general_modules:general_modules.py:399 General module over Real Field retains its module laws as an undecided proposition
