@@ -13,10 +13,21 @@ Paths: src/sage_indefinite_port/indefinite/stable_congruence.py, src/sage_indefi
     goals = []
     description = "from T001,T002,T003: turn the residual-retaining stabilizer-chain construction into an exact integral generating family for K = ker(O(N) -> O(q_N)) cap O^+(N), with its source hypotheses, transporter/lift/residual certificate, complete factorization procedure, and maintained generation proof. Preserve real-spinor positivity and integral forward/inverse actions. Enumerate only discriminant-module points and their orbit transporters, never elements or cosets of O(q_N). Supply enough stage data for independent replay; a matrix list whose index is merely asserted is insufficient. The separate mathematical test authority supplies small-kernel/conflicting-hypothesis expectations and witnesses without editing frozen tests or fixtures."
     acceptance = "The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`. It independently computes |O(q_N)| from the classical finite-group formula, replays the spinor and ten discriminant stages (at most 1024 dual-coordinate classes per action), checks every transporter/stabilizer lift/Schreier residual and exact integral inverse, derives [O(N):K] = 93997183795200 and [O^+(N):K] = 46998591897600, and evaluates returned signed words on independent kernel witnesses. It also runs the independently established U, U(2), trivial-kernel and conflicting-hypothesis specimens and rejects both an omitted residual and any q_N-element/coset enumeration."
+### Unit 6: T010
+Paths: references/stable-discriminant-kernel-rewriting.md
+Budget: 2h
+- [ ] T010 id = "T010"
+    order = 1
+    prerequisites = ["T008", "T009"]
+    requirements = []
+    evidence = {"pending": "Contribution audit 1 of run c5a29b1b (finding H1): no inspectable review of T004's node exists. Comment 8025463981 on #80 names no test, revision, reviewer or date, the reviewer's report is not retained, and the last test commits and a proof correction came after that reviewer's probes; T004 is ticked and published as certified on this node."}
+    goals = []
+    description = "returned by contribution audit 1 of run c5a29b1b (`.specify/workflows/runs/c5a29b1b/audit-1.md`, finding H1). Role: an independent mathematical reviewer who neither implemented T004 or T009 nor wrote or changed T004's node (T004's test author and T008's are excluded), appointed for the owner by the coordinating session and not by an author. Under CONTRIBUTING.md \"Mandatory mathematical review\" and \"Requirements applying to every test\" item 3, the reviewer inspects `tests/test_enriques_kernel_certificate.py` and `references/stable-discriminant-kernel-rewriting.md` at the revision at which this unit is bound: the source, the input correspondence, the hypotheses, the calculation or proof, and the exact assertions that the node executes. Because the claim is one of generation, the review establishes that the 39-element family generates `K = ker(O(N) -> O(q_N)) cap O^+(N)` and that the certificate theorem and the indices follow; verifying returned examples is not enough, and it includes an explicit search for mathematically false expectations. The reviewer also checks that T008's changes to the node since 1a64945e preserve every assertion (source-fidelity check). The reviewer inspects only and edits nothing. The complete record is posted as a comment on #80 and names the node, the reviewed revision, the immutable proof reference (path and revision), the accepted assertions and hypotheses, the test author, the distinct reviewer, the reviewer's mathematical reasoning or independently reproduced result, the date and the decision. The coordinating author then adds to the reference one line that links that comment with the reviewed revision and the decision; that line and the T010 box are the unit's commit. A rejected or unresolved assertion stays outside accepted mathematical evidence: the box stays unchecked and the finding returns to planning with the reviewer's text unchanged. No new test and no new gate."
+    acceptance = "A comment on #80 holds the review record with every item of the description and the decision `accepted` for the node `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` and for the generation proof at the reviewed revision, and `references/stable-discriminant-kernel-rewriting.md` links that comment with the revision. The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`, with the node and `src` unchanged since the reviewed revision."
 ### Unit 2: T005
 Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_port/indefinite/stable_congruence.py, references/stable-discriminant-kernel-rewriting.md, tests/test_enriques_gamma_h_composition.py
 - [ ] T005 id = "T005"
-    order = 1
+    order = 2
     prerequisites = ["T004"]
     requirements = []
     evidence = {"pending": "The stable-positive kernel is not composed through the existing public subgroup boundary; finite-image order checks alone cannot detect omitted kernel generators."}
@@ -26,7 +37,7 @@ Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_por
 ### Unit 3: T006
 Paths: src/sage_indefinite_port/indefinite/marked_lattices.py, src/sage_indefinite_port/indefinite/isotropic_induction.py, src/sage_indefinite_port/indefinite/recursive.py, references/enriques-public-records.md, tests/test_enriques_public_records.py
 - [ ] T006 id = "T006"
-    order = 2
+    order = 3
     prerequisites = ["T005"]
     requirements = []
     evidence = {"pending": "The orbit route has an independently measured apex-stabilizer/conversion wall, and existing count assertions do not check exact integral stabilizer generators or transporter records."}
