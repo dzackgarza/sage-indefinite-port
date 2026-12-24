@@ -1,0 +1,4 @@
+{"pytest_version": "9.0.2", "$report_type": "SessionStart"}
+{"nodeid": "", "outcome": "passed", "longrepr": null, "result": null, "sections": [], "$report_type": "CollectReport"}
+{"nodeid": "tests/lattices/test_polarized_equivariant_lattice.sage", "outcome": "passed", "longrepr": null, "result": null, "sections": [], "$report_type": "CollectReport"}
+{"exitstatus": 3, "$report_type": "SessionFinish"}
