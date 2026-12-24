@@ -196,9 +196,10 @@ Section 5.5), so when that subdiagram is of finite type `|W_J|` is the
 product of the orders of its components: `|W(A_n)| = (n+1)!`,
 `|W(E7)| = 2903040 = 2^10 * 3^4 * 5 * 7`,
 `|W(E8)| = 696729600 = 2^14 * 3^5 * 5^2 * 7` (Humphreys, Section 2.11,
-table of orders). A connected simply-laced diagram that is a path on `n`
-nodes is `A_n`; a tree with one node of degree 3 and arms of 1, 2 and `k`
-nodes is `E_{k+4}` for `k` = 2, 3, 4 (Humphreys, Section 2.4).
+table of orders). The types of the three subdiagrams in the table below
+are the Cartan types that Sage recognises for the Cartan matrices of the
+roots of `J` (`CartanMatrix(...).cartan_type()`), which the test compares
+with the table.
 
 **The three cases.** Pairings of `h` with the ten simple roots in fixture
 order (labels -1, 0, 1, ..., 8):
