@@ -242,7 +242,7 @@ The user wants one recorded execution in which the three unchanged frozen nodes 
 
 - **SC-001**: The owner makes the unchanged public call for each of the three classical polarizations and obtains the published image orders 696729600, 17418240, 3628800 and degrees 67456, 2698240, 12951552; the three frozen nodes pass unchanged.
 - **SC-002**: For each of the three cases the owner can run one node that derives the image group, its order and the index from the E10 Coxeter data without the port, and it passes with the published values.
-- **SC-003**: For each of the three cases the owner can run one node that certifies that the returned generators generate exactly `Gamma_h^+`, and it passes; replacing the returned family by the finite lift group is rejected by the same procedure, shown by a passing negative node.
+- **SC-003**: For each of the three cases the owner can run one node that certifies that the returned generators generate exactly `Gamma_h^+`, and it passes; the finite lift group satisfies (a) and (b) by the same procedure and fails (c) by the invariant of User Story 3, shown by a passing negative node.
 - **SC-004**: Every one of these nodes has an accepted, attributable independent review that the owner can open from the reference document.
 - **SC-005**: One delivery record shows all the nodes passing at one published port revision and one provider revision on the research image.
 
