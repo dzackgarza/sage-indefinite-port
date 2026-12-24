@@ -5,7 +5,7 @@ Authority: [#80](https://github.com/dzackgarza/sage-indefinite-port/issues/80), 
 <!-- itree-task-document:v1:start -->
 ### Unit 1: T004
 Paths: src/sage_indefinite_port/indefinite/stable_congruence.py, src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_port/indefinite/certificates/enriques_stable_positive_kernel.json, pyproject.toml, references/stable-discriminant-kernel-rewriting.md, tests/test_enriques_kernel_certificate.py
-- [ ] T004 id = "T004"
+- [x] T004 id = "T004"
     order = 0
     prerequisites = []
     requirements = []

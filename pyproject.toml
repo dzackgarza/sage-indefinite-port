@@ -16,6 +16,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"sage_indefinite_port.indefinite" = ["certificates/*.json"]
+
 [tool.sage-mypy-category-plugin]
 packages = ["sage_extensions"]
 
