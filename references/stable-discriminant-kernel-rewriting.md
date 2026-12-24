@@ -97,7 +97,8 @@ Sizes: `{U}`: 1 (`K = {1, s}`). `{U(2)}`: 0 (`K` is trivial; the family is empty
 ### Python entry points
 
 Module `sage_indefinite_port.indefinite.stable_congruence`. Matrix arguments may be Sage
-integer matrices or nested sequences of Python/Sage integers; returned matrices are Sage
+integer matrices or nested sequences of Python/Sage integers, except the argument of
+`recognized_blocks`, which is a Sage matrix; returned matrices are Sage
 matrices over `ZZ` in the column convention above. `gram` and `blocks` are always passed
 together: `blocks` is the hypothesis, `gram` the lattice it is claimed for.
 
@@ -110,10 +111,10 @@ def standard_gram(blocks) -> Matrix
     # Block-diagonal Gram matrix of the declared blocks, in order.
 
 def recognized_blocks(gram) -> tuple[str, ...] | None
-    # The block order (a tuple of block names of a supported block set) whose
-    # standard_gram is exactly `gram`, or None when there is none (including when
-    # `gram` is not an integer matrix). Never raises. Used by the consumer to decide
-    # whether a lattice is in the proved domain.
+    # `gram` is a Sage matrix. The block order (a tuple of block names of a supported
+    # block set) whose standard_gram is exactly `gram`, or None when `gram` equals no
+    # supported standard Gram matrix. Used by the consumer to decide whether a lattice
+    # is in the proved domain.
 
 def stable_positive_kernel_generators(gram, blocks) -> tuple[Matrix, ...]
     # The ordered kernel family above (possibly empty). No orbit, group or certificate
