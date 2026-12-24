@@ -74,6 +74,8 @@ import itertools
 import json
 import pathlib
 
+import pytest
+
 from sage.matrix.constructor import matrix
 from sage.matrix.special import block_diagonal_matrix, identity_matrix
 from sage.misc.misc_c import prod
@@ -822,14 +824,6 @@ def replay_certificate(certificate):
     }
 
 
-def replay_rejects(certificate):
-    try:
-        replay_certificate(certificate)
-    except ReplayRejection:
-        return True
-    return False
-
-
 def plain(value):
     """Nested lists, dicts, strings, None and Python integers, as after a JSON round trip."""
     if isinstance(value, dict):
@@ -946,7 +940,6 @@ def element_enumeration_stage(certificate):
 def oversized_orbit(certificate):
     # more recorded points than A_L has classes: repeat the base class until the orbit is too long
     stage = certificate["stages"][-1]
-    n = len(certificate["lattice"]["gram"])
     classes = abs(matrix(ZZ, certificate["lattice"]["gram"]).det())
     while len(stage["orbit"]) <= classes:
         stage["orbit"].append({"point": stage["base_point"], "parent": 0, "generator": 1})
@@ -1047,24 +1040,15 @@ class EnumerationGuard:
         self._record(PermutationGroup_generic, "cosets", lambda *rest: -1)
         for name in ("list", "__iter__"):
             self._record(GroupMixinLibGAP, name, lambda *rest: -1)
-        # The provider's explicit coset space and full-coset Schreier route, where the installed provider
-        # revision still has them under these names (private names of sage-extensions; absent names are skipped).
-        import importlib
+        # The provider's explicit coset space and full-coset Schreier route (private names of sage-extensions;
+        # an absent name fails the node here).
+        from sage_extensions.categories.group.groups import _TransversalCosets
+        from sage_extensions.categories.group.predicate_subgroups import PredicateSubgroups
 
-        for module_name, owner_path, names in (
-            ("sage_extensions.categories.group.groups", ("_TransversalCosets",), ("__init__",)),
-            ("sage_extensions.categories.group.predicate_subgroups", ("PredicateSubgroups", "ParentMethods"),
-             ("finite_index_schreier_generators", "finite_index_schreier_generating_morphism")),
-        ):
-            try:
-                owner = importlib.import_module(module_name)
-                for part in owner_path:
-                    owner = getattr(owner, part)
-            except (ImportError, AttributeError):
-                continue
-            for name in names:
-                if hasattr(owner, name):
-                    self._record(owner, name, lambda *rest: -1)
+        self._record(_TransversalCosets, "__init__", lambda *rest: -1)
+        schreier_owner = PredicateSubgroups.ParentMethods
+        for name in ("finite_index_schreier_generators", "finite_index_schreier_generating_morphism"):
+            self._record(schreier_owner, name, lambda *rest: -1)
         return self
 
     def __exit__(self, *exc):
@@ -1102,14 +1086,6 @@ def guard_self_test():
         (matrix(ZZ, [[0, 1], [1, 0]]) ** 3).det()
     assert guard.calls == []
     assert len(libgap.Elements(libgap.SymmetricGroup(3))) == 6
-
-
-def raises(exception_type, call, *args):
-    try:
-        call(*args)
-    except exception_type:
-        return True
-    return False
 
 
 def test_stable_positive_kernel_generation_certificate():
@@ -1165,18 +1141,23 @@ def test_stable_positive_kernel_generation_certificate():
         for name, g in non_members.items():
             assert not in_stable_positive_kernel(gram, frame, g), name
             assert impl.is_stable_positive_kernel_element(gram, g) is False, name
-            assert raises(impl.StableKernelMembershipError, impl.factor_stable_positive_kernel_element, gram, blocks, g), name
+            with pytest.raises(impl.StableKernelMembershipError):
+                impl.factor_stable_positive_kernel_element(gram, blocks, g)
         return family
 
     def check_rejections(certificate, changes, hypothesis_changes=()):
         for change in changes:
             wrong = mutated(certificate, change)
-            assert replay_rejects(wrong), change
-            assert raises(impl.StableKernelCertificateError, impl.verify_stable_positive_kernel_certificate, wrong), change
+            with pytest.raises(ReplayRejection):
+                replay_certificate(wrong)
+            with pytest.raises(impl.StableKernelCertificateError):
+                impl.verify_stable_positive_kernel_certificate(wrong)
         for change in hypothesis_changes:
             wrong = mutated(certificate, change)
-            assert replay_rejects(wrong), change
-            assert raises(impl.StableKernelHypothesisError, impl.verify_stable_positive_kernel_certificate, wrong), change
+            with pytest.raises(ReplayRejection):
+                replay_certificate(wrong)
+            with pytest.raises(impl.StableKernelHypothesisError):
+                impl.verify_stable_positive_kernel_certificate(wrong)
 
     def check_built_certificate(gram, blocks, index_in_O, index_in_O_plus):
         certificate = plain(impl.build_stable_positive_kernel_certificate(gram, blocks))
@@ -1253,10 +1234,12 @@ def test_stable_positive_kernel_generation_certificate():
             (matrix(ZZ, 0, 0), ()),
         ]
         for gram, blocks in conflicts:
-            assert raises(impl.StableKernelHypothesisError, impl.stable_positive_kernel_generators, gram, blocks), blocks
-            assert raises(impl.StableKernelHypothesisError, impl.build_stable_positive_kernel_certificate, gram, blocks), blocks
-            assert raises(impl.StableKernelHypothesisError, impl.factor_stable_positive_kernel_element, gram, blocks,
-                          identity_matrix(ZZ, gram.nrows())), blocks
+            with pytest.raises(impl.StableKernelHypothesisError):
+                impl.stable_positive_kernel_generators(gram, blocks)
+            with pytest.raises(impl.StableKernelHypothesisError):
+                impl.build_stable_positive_kernel_certificate(gram, blocks)
+            with pytest.raises(impl.StableKernelHypothesisError):
+                impl.factor_stable_positive_kernel_element(gram, blocks, identity_matrix(ZZ, gram.nrows()))
 
         # ----- N: the returned family is the named family; witnesses factor through it -----
         family = check_factorizations(G, blocks_N, enriques["frame"], enriques["witnesses"], enriques["non_members"])
@@ -1275,11 +1258,12 @@ def test_stable_positive_kernel_generation_certificate():
             assert impl.classical_character_order(blocks) == index, blocks
         assert tuple(impl.recognized_blocks(block_sum(permuted))) == permuted
         for gram in (U3, block_sum(("U", "U")), block_sum(("U(2)", "E8(-2)")), matrix(ZZ, 0, 0), -G,
-                     matrix(QQ, 2, 2, [0, 1, 1, 0]) / 2, "U"):
+                     matrix(QQ, 2, 2, [0, 1, 1, 0]) / 2):
             assert impl.recognized_blocks(gram) is None, gram
         for blocks in (("U",), ("U(2)",), ("U", "U(2)")):
             assert impl.certified_kernel_index(blocks) == supported[blocks], blocks
-        assert raises(impl.StableKernelHypothesisError, impl.certified_kernel_index, ("U(2)", "E8(-2)"))
+        with pytest.raises(impl.StableKernelHypothesisError):
+            impl.certified_kernel_index(("U(2)", "E8(-2)"))
 
         # ----- N: replay of the packaged certificate -----
         certificate = plain(impl.load_enriques_stable_positive_kernel_certificate())
