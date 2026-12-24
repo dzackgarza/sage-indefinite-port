@@ -10,7 +10,7 @@ Acceptance: just _accept-093-expected
 ### Unit 1: T001
 Paths: tests/test_classical_polarization_expected.py, references/classical-polarization-indices.md, justfile
 Budget: 3h
-- [ ] T001 id = "T001"
+- [x] T001 id = "T001"
     order = 0
     prerequisites = []
     requirements = ["FR-002", "FR-006", "FR-007", "SC-002"]

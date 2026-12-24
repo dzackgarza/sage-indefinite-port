@@ -43,6 +43,13 @@ test-node node:
     export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
     "${SAGE_BIN:-sage}" -c "import sage.all, sys; from ci.one_node import run; sys.exit(run($node_literal))"
 
+[doc("Acceptance of #93 milestone v1.1: the three derivation nodes of the classical polarization indices, each in its own process.")]
+[private]
+_accept-093-expected:
+    just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2]'
+    just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_6]'
+    just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_10]'
+
 [doc("Run the README example as a doctest; it is the smallest acceptance.")]
 [private]
 readme-example:
