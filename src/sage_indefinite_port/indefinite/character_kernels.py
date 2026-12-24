@@ -375,10 +375,55 @@ def _joint_image_lifts(quotient):
     return tuple(lifts)
 
 
+def _stable_positive_kernel_isometries(quotient):
+    r"""The proved generating family of the stable positive kernel `K(L)`, or ``None``.
+
+    The family is the kernel family of
+    :mod:`sage_indefinite_port.indefinite.stable_congruence` carried to the
+    basis of `L` by the transport `P` of that module: `P G_i P^{-1}` in the
+    order of the `G_i`.  It generates `K(L)`, the isometries that act
+    trivially on the discriminant module and have real spinor sign `+1`
+    (``references/stable-discriminant-kernel-rewriting.md``, Theorem 1 and
+    Lemma 4).  Together with lifts of the generators of the retained image it
+    generates a subgroup `G` only when `K(L) \subseteq G \subseteq O^+(L)`
+    (Proposition 3 there): outside `O^+(L)` the residual of an element need
+    not lie in `K(L)`, and a subgroup that does not contain `K(L)` does not
+    contain the family.  The answer is therefore ``None`` unless the quotient
+    retains the spinor character and not the determinant character, retains a
+    discriminant preimage (the domain of :func:`_joint_image_lifts`), and `L`
+    has a transport.
+    """
+    from sage_indefinite_port.indefinite import stable_congruence
+    from sage_indefinite_port.indefinite.groupoid_cache import _gram_in_label_order
+    from sage_indefinite_port.indefinite.recursive import _isometry_from_column_matrix
+
+    if not quotient.spinor_kernel or quotient.determinant_kernel or not quotient._has_discriminant:
+        return None
+    lattice = quotient.lattice
+    transport = stable_congruence._kernel_transport(_gram_in_label_order(lattice))
+    if transport is None:
+        return None
+    return tuple(
+        _isometry_from_column_matrix(lattice, lattice, generator)
+        for generator in stable_congruence._transported_kernel_family(*transport)
+    )
+
+
 def _generating_morphism(subgroup, intersected_subgroups=None):
-    r"""Selected generating morphism for an exact finite-character intersection."""
+    r"""Selected generating morphism for an exact finite-character intersection.
+
+    The family is a generating family of the kernel of the retained
+    characters followed by lifts of the generators of the retained image.  For
+    a subgroup between the stable positive kernel and `O^+(L)` on a lattice
+    with a transport the kernel part is the proved family of
+    :func:`_stable_positive_kernel_isometries` (issue #80, T005); the
+    stabilizer-chain family of :func:`_joint_kernel_generators` is then not
+    computed.
+    """
     quotient = subgroup.finite_character_quotient()
-    kernel_generators = _joint_kernel_generators(quotient)
+    kernel_generators = _stable_positive_kernel_isometries(quotient)
+    if kernel_generators is None:
+        kernel_generators = _joint_kernel_generators(quotient)
     if int(quotient.subgroup_image_order()) == 1:
         # A trivial finite image has no image generators to lift. The provider's
         # general lift routine would materialize the whole discriminant image

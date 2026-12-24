@@ -99,8 +99,10 @@ Sizes: `{U}`: 1 (`K = {1, s}`). `{U(2)}`: 0 (`K` is trivial; the family is empty
 Module `sage_indefinite_port.indefinite.stable_congruence`. Matrix arguments may be Sage
 integer matrices or nested sequences of Python/Sage integers, except the argument of
 `recognized_blocks`, which is a Sage matrix; returned matrices are Sage
-matrices over `ZZ` in the column convention above. `gram` and `blocks` are always passed
-together: `blocks` is the hypothesis, `gram` the lattice it is claimed for.
+matrices over `ZZ` in the column convention above. Where a function takes `gram` and
+`blocks`, they are passed together: `blocks` is the hypothesis, `gram` the lattice it is
+claimed for. The two operations of T005 at the end of the list take `gram` alone, for a
+lattice given on any basis.
 
 ```python
 class StableKernelHypothesisError(ValueError): ...
@@ -193,6 +195,42 @@ def certified_kernel_index(blocks) -> int
     # StableKernelCertificateError when the replay fails or the product differs (the
     # value [Gamma : K] is then not returned), StableKernelHypothesisError on
     # conflicting hypotheses. Cached per block order.
+
+def stable_positive_kernel_transport(gram) -> tuple[tuple[str, ...], Matrix]
+    # (blocks, P) for the Gram matrix of a lattice L on any basis: P is an integer
+    # matrix with integer inverse and P.transpose() * gram * P == standard_gram(blocks);
+    # column j of P holds the coordinates, on the basis of L, of the image of the j-th
+    # basis vector of the standard lattice. Transport rule: `blocks` is the one of the
+    # six orders ("U",), ("U(2)",), ("E8(-2)",), ("U", "U(2)"), ("U", "E8(-2)"),
+    # ("U", "U(2)", "E8(-2)") whose standard Gram matrix has the rank and the absolute
+    # determinant of `gram` (the six pairs (2, 1), (2, 4), (8, 256), (4, 4), (10, 256),
+    # (12, 1024) are distinct), also when `gram` is the standard Gram matrix of another
+    # order of the same blocks. P is the identity when gram == standard_gram(blocks);
+    # otherwise it is the column matrix of the isometry that the port's
+    # EichlerRecursion().isometry returns from the standard lattice to L, checked by
+    # the two identities above before it is returned (StableKernelCertificateError if
+    # one fails). No search is made. The value is retained for the process: equal
+    # `gram` gives equal values, and the returned P is immutable.
+    # Raises StableKernelHypothesisError when `gram` is not a square symmetric integer
+    # matrix, when its rank and absolute determinant are those of no supported block
+    # set, or when L is not isometric to the standard lattice of `blocks`.
+    # For a lattice isometric to N, blocks == ("U", "U(2)", "E8(-2)").
+
+def public_family_kernel_word(gram, family, matrix) -> list[list[int]]
+    # For an ordered family of integer matrices that contains every transported kernel
+    # generator P * G_i * P^{-1} (G_1, ..., G_m = stable_positive_kernel_generators(
+    # standard_gram(blocks), blocks), (blocks, P) = stable_positive_kernel_transport(
+    # gram)) and for `matrix` in K(L): a signed word W in `family` with
+    # evaluate_signed_word(family, W, rank=n) == matrix. The word of P^{-1} * matrix * P
+    # by factor_stable_positive_kernel_element(standard_gram(blocks), blocks, .) is
+    # rewritten syllable by syllable: [i, e] becomes [p_i, e], p_i the first position
+    # (from 1) at which P * G_i * P^{-1} occurs in `family`, by exact matrix equality.
+    # Raises StableKernelMembershipError when `matrix` is not an element of K(L) (not
+    # integral, wrong size, not an isometry of `gram`, sigma = -1, or nontrivial on
+    # A_L), StableKernelCertificateError when some P * G_i * P^{-1} is not a member of
+    # `family`, and StableKernelHypothesisError when `gram` has no transport.
+    # Membership is decided before the family is read. A word in an element of the
+    # public family outside K(L) has an image-lift part and is not in the domain.
 ```
 
 For the packaged certificate, `kernel_family[k]["matrix"]` equals
@@ -660,7 +698,263 @@ json.dump(cert, open("enriques_stable_positive_kernel.json", "w"), separators=("
 *Consumer.* `EichlerRecursion.stable_positive_orthogonal_generators` returns the family
 as owned isometries with `certified_kernel_index(blocks) = [O(L) : K(L)]` for every
 recognized block sum, and keeps its explicit Schreier construction for all other
-lattices. Composition with image lifts for `Gamma_h` is T005.
+lattices. Composition with image lifts for `Gamma_h` is T005 (next section).
+
+## Generation of the public `Gamma_h^+` family (T005)
+
+Owner: issue #80, task T005 (`specs/080-enriques-modular-groups/tasks.md`, Unit 2).
+Acceptance node:
+`tests/test_enriques_gamma_h_composition.py::test_public_preimage_generation_and_residual_factorization`.
+This section is the reference text of that node, written by the node's test author: the
+source, the input correspondence, the hypotheses, the proof that the returned family
+generates the subgroup, and the assertion of the node that discharges each hypothesis.
+The independent mathematical review that T005's description requires before its box is
+checked had not been made when this text was written; until its record is posted on
+#80 the node has no acceptance authority.
+
+### Statement
+
+Let `L` be an even nondegenerate lattice, `rho: O(L) -> O(q_L)` the action on
+`A_L = L^vee / L` and `sn: O(L) -> {+1, -1}` the real spinor sign of the Conventions, so
+that `O^+(L) = ker sn` and `K(L) = ker rho ∩ ker sn`.
+
+**Proposition 3 (composition).** Let `G` be a subgroup of `O(L)` with
+`K(L) ⊆ G ⊆ O^+(L)` and let `F` be a subset of `G` such that
+
+1. `F` contains a generating set of `K(L)`, and
+2. the subgroup of `O(q_L)` generated by `rho(F)` contains `rho(G)`.
+
+Then `F` generates `G`. Moreover every `g` in `G` is a product `w r` with `w` a word in
+`F` such that `rho(w) = rho(g)` and `r = w^{-1} g` in `K(L)`.
+
+**Lemma 4 (transport).** Let `S` and `L` be lattices with Gram matrices `G_S` and `G_L`
+and let `P` in `GL_n(ZZ)` satisfy `P^T G_L P = G_S`. Then `g -> P g P^{-1}` is an
+isomorphism `O(S) -> O(L)` that carries `K(S)` onto `K(L)`. In particular, if
+`G_1, ..., G_m` generate `K(S)` then `P G_1 P^{-1}, ..., P G_m P^{-1}` generate `K(L)`.
+
+**Theorem 5 (the public family).** Let `N` be the anti-invariant lattice of the Enriques
+involution on the K3 lattice `Lambda`, with the basis of the provider's public lattice
+object, `h` a polarization and `Gamma_h^+ = pi_N^{-1}(bar Gamma_h) ∩ O^+(N)` the group of
+Dutour Sikirić-Hulek. Let `F` be a finite family of integral isometries of `N` such that
+
+- (H1) every member of `F` has real spinor sign `+1` and its action on `A_N` lies in
+  `bar Gamma_h`;
+- (H2) `F` contains `P G_i P^{-1}` for `i = 1, ..., 39`, where `G_1, ..., G_39` is the
+  kernel family of the standard lattice `S = U + U(2) + E8(-2)` (Theorem 1) and `P` is an
+  integer matrix with integer inverse and `P^T G_N P = G_S`;
+- (H3) the actions of the members of `F` on `A_N` generate `bar Gamma_h`.
+
+Then `F` generates `Gamma_h^+`.
+
+### Source
+
+- The groups: Dutour Sikirić and Hulek, *Moduli of polarized Enriques surfaces --
+  computational aspects*, arXiv:2302.01679, vendored at
+  `references/vendor/arxiv/2302.01679/Enriques_compu_rev.tex`. Lines 477-480 define
+  `O(M, h)`; lines 481-487 identify `(D(M), q_M)` with `(D(N), -q_N)` through the K3
+  lattice; lines 489-498 define `Gamma_h = pi_N^{-1}(pi_M(O(M, h)))` and
+  `Gamma_h^+ = Gamma_h ∩ O^+(N)`; lines 500-503 define `bar Gamma_h = pi_M(O(M, h))`;
+  lines 301-302 and 320-321 fix `O^+` as the kernel of the real spinor norm in the
+  normalization in which a reflection in a vector of negative norm has norm `+1`.
+- The stabilizer of a polarization: lines 513-547 give the Gram matrix of
+  `M(1/2) = U + E8(-1)` and the ten simple roots of a fundamental domain of its Weyl
+  group; lines 666-670 take the cone `H` on the dual vectors as "our chosen fundamental
+  domain of the group `O(U + E_8(-1))`" and state that "the stabilizer of a point `x` in
+  `H` is generated by the reflections corresponding to the facets of `H` in which `x` is
+  contained", with the reference Humphreys, *Reflection groups and Coxeter groups*,
+  Theorem 4.8 and Theorem 1.12.c, and conclude that "a group `Gamma_h^+` is determined by
+  the set of roots to which `h` is orthogonal to". This text imports that statement for
+  `O(M, h) = O(M(1/2), h)` (line 479) as the paper applies it.
+- The table rows: line 814, case 87, `S = ∅`, order 1; line 813, case 86, `S = {4}`,
+  order 2. The frozen copies are `tests/fixtures/enriques_87_polarizations.json` (rows
+  `case = 87, 86`: `walls`, `face_polarization`, `group_order`) and
+  `tests/fixtures/e10_fundamental_domain.json` (`gram`, `simple_roots`).
+- The glue: for a primitive sublattice `M` of an even unimodular lattice `Lambda` with
+  orthogonal complement `N`, the group `Lambda / (M + N)` is the graph of an isomorphism
+  `gamma: A_M -> A_N` with `q_N(gamma y) = -q_M(y)` (paper lines 481-487; Nikulin,
+  *Integral symmetric bilinear forms and some of their applications*, Izv. Akad. Nauk
+  SSSR Ser. Mat. 43 (1979), section 1; the proposition number is not given here because
+  the text was not open when this was written, and the proof that this text uses is
+  written out below).
+- The kernel family: Theorem 1 of this document (reviewed, T010).
+
+### Input correspondence
+
+- **The subgroup.** The node builds the subgroup object by the public calls of
+  `_gamma_h` (`tests/acceptance/test_boundaries.sage:224-255`), which it restates and
+  does not import: `Involutions.I_En`; `primitive_extension()` with its `invariant`
+  lattice `M` and K3 lattice `Lambda`; an isometry `E10(2) -> M` taken from the `Isom`
+  homset; the polarization `h` of the fixture carried to `M` and included in `Lambda`;
+  `polarized(h).coinvariant_extension_subgroup()`; its ambient lattice `N`; the
+  intersection with `N.O_plus()`. The port is loaded by importing
+  `sage_indefinite_port.indefinite.marked_lattices`, as the acceptance consumer's
+  `require` does, before the subgroups are built.
+- **Coordinates.** The Gram matrix of `N` and the matrix of an isometry are taken on
+  `module_generating_set()` in that order, column `j` holding the image of the `j`-th
+  basis vector (the Conventions of this document and of
+  `specs/080-enriques-modular-groups/contracts/public-family-words.md`).
+- **`bar Gamma_h` in these coordinates.** The node reads the two inclusions
+  `M -> Lambda` and `N -> Lambda` as integer matrices `B_M`, `B_N`, checks that they
+  reproduce the Gram matrices, that `M` and `N` are orthogonal and primitive (all
+  elementary divisors 1), that `Lambda` is even unimodular and that
+  `|det [B_M | B_N]| = 2^10`. The columns of `[B_M | B_N]^{-1}` are the components
+  `(m, n)` in `M^vee + N^vee` of the basis vectors of `Lambda`. For the root `alpha`
+  (label 4) carried to `M` by the same isometry as `h`, the node solves
+  `2 m = alpha` modulo `2M` over `FF_2` for an element `lambda = m + a` of `Lambda` and
+  takes `a`, so that `a + N = gamma(alpha/2 + M)`.
+- **The published walls and orders.** The node computes the simple roots orthogonal to
+  `h` from the fixture's Gram matrix and roots, and compares them with the fixture's
+  `walls` and the published sets (`∅` and `{4}`); the order of the parabolic subgroup
+  (1, and 2 for one root) is compared with `group_order` and the published orders.
+
+### Hypotheses
+
+1. `Lambda` is even unimodular, `M` is primitive in `Lambda` and `N = M^perp`. (Checked
+   in the node on the provider's matrices as listed above; `M` and `N` are the invariant
+   and anti-invariant lattices of the catalogue involution.)
+2. `A_N` is 2-elementary: `2 N^vee ⊆ N`. (Checked: `2 G_N^{-1}` is integral.) `N` has
+   signature `(2, 10)` and `|det| = 2^10`. (Checked.)
+3. The ten fixture roots bound a fundamental domain `H` of `O(U + E8(-1))` in the sense
+   of the paper, `h` lies in `H`, and the subgroup of `O(U + E8(-1))` fixing `h` is
+   generated by the reflections in the fixture roots orthogonal to `h`. (Imported from
+   the paper, lines 530-533 and 666-670, quoted under "Source". Checked in the node:
+   the lattice is even unimodular of signature `(1, 9)`; the roots have norm `-2`, form
+   a `ZZ`-basis and have the Coxeter diagram `T_{2,3,7}`; `(h, h) > 0` and
+   `(h, r) >= 0` for the ten roots; the reflection in the root 4 fixes `h` in case 86
+   and moves it in case 87.)
+4. Theorem 1 for the block set `{U, U(2), E8(-2)}`: the 39 named matrices generate
+   `K(S)`. (This document; the node rebuilds the 39 matrices from their definitions and
+   checks that each lies in `K(S)`.)
+5. The subgroup object is `Gamma_h^+`: the provider's
+   `coinvariant_extension_subgroup()` is `pi_N^{-1}(bar Gamma_h)` and `O_plus()` is
+   `O^+(N)`. (The provider's construction. The node does not take the equality on
+   trust for the image: it compares the provider's retained image
+   `group.discriminant_image()` with the independently computed `bar Gamma_h`, as
+   subgroups, and checks the provider's membership predicate on the independent lift
+   `s_v` below, admitted in case 86 and refused in case 87.)
+
+### Proof
+
+*Proposition 3.* `<F> ⊆ G` because `F ⊆ G`. Let `g` in `G`. By hypothesis 2 of the
+Proposition `rho(g)` lies in `<rho(F)> = rho(<F>)`, so there is a word `w` in `F` and
+inverses with `rho(w) = rho(g)`. Put `r = w^{-1} g`. Then `rho(r) = 1`, and `sn(r) = 1`
+because `w` and `g` lie in `G ⊆ O^+(L)` and `sn` is a homomorphism. Hence `r` lies in
+`K(L)`, which is generated by a subset of `F` (hypothesis 1), and `g = w r` lies in
+`<F>`. QED.
+
+The inclusion `G ⊆ O^+(L)` is used: without it the residual of an element of `G` may
+have spinor sign `-1`. The inclusion `K(L) ⊆ G` is used for `F ⊆ G`.
+
+*Lemma 4.* `(P g P^{-1})^T G_L (P g P^{-1}) = P^{-T} g^T G_S g P^{-1} = G_L` for `g` in
+`O(S)`, and conjugation by `P^{-1}` is the inverse map. Extended rationally, `P` is an
+isometry `S ⊗ QQ -> L ⊗ QQ` with `P(S) = L`, hence `P(S^vee) = L^vee`. Therefore
+`(P g P^{-1} - 1) L^vee = P (g - 1) S^vee`, which lies in `L = P(S)` exactly when
+`(g - 1) S^vee ⊆ S`: the conjugate acts trivially on `A_L` exactly when `g` acts
+trivially on `A_S`. If `V` is a maximal positive definite subspace of `S ⊗ RR` then
+`P V` is one of `L ⊗ RR`, orthogonal projection commutes with `P`, and the compression
+of `P g P^{-1}` to `P V` is the conjugate by `P` of the compression of `g` to `V`; the
+two determinants are equal, so `sn(P g P^{-1}) = sn(g)`. QED.
+
+*The glue.* Let `lambda = m + n` and `lambda' = m' + n'` be elements of `Lambda` with
+components in `M ⊗ QQ` and `N ⊗ QQ`. The components lie in `M^vee` and `N^vee`, because
+`(m, x) = (lambda, x)` is an integer for `x` in `M`. If `m` lies in `M` then
+`n = lambda - m` lies in `Lambda ∩ (N ⊗ QQ) = N` (primitivity), and symmetrically, so
+`Lambda / (M + N)` projects injectively to `A_M` and to `A_N`; its order is `2^10`, the
+order of both, so it is the graph of an isomorphism `gamma: A_M -> A_N`. From
+`(lambda, lambda') = (m, m') + (n, n')` in `ZZ`:
+`b_N(gamma y, gamma y') = -b_M(y, y')` in `QQ/ZZ`. A pair `(g_M, g_N)` in
+`O(M) x O(N)` preserves `Lambda` exactly when `rho(g_N) = gamma rho(g_M) gamma^{-1}`;
+this is the identification of `O(D(M))` with `O(D(N))` under which
+`bar Gamma_h = gamma pi_M(O(M, h)) gamma^{-1}`.
+
+*The reflection on `A_M`.* `M = E10(2)`, so `M^vee = M/2` and, for a root `alpha` of
+`E10` (`b_M(alpha, alpha) = -4`),
+`s_alpha(y) = y + (1/2) b_M(y, alpha) alpha = y + 2 b_M(y, alpha/2) (alpha/2)`. For `y`
+in `M^vee` the number `2 b_M(y, alpha/2)` is an integer and `2 (alpha/2)` lies in `M`,
+so `rho(s_alpha)` is the transvection `y -> y + c(y) (alpha/2)` with
+`c(y) = 2 b_M(y, alpha/2) mod 2`. With `a + N = gamma(alpha/2 + M)`:
+`gamma rho(s_alpha) gamma^{-1} (z) = z + c(gamma^{-1} z) a`, and
+`c(gamma^{-1} z) = -2 b_N(z, a) = 2 b_N(z, a) mod 2`. Hence
+
+`gamma rho(s_alpha) gamma^{-1} = t_a: z -> z + 2 b_N(z, a) a`.
+
+On the dual basis `d_j = G_N^{-1} e_j`: `t_a(d_j) - d_j = 2 a_j a`, where `a_j` are the
+coordinates of `a`. `t_a` is not the identity when `a` is not in `N`, because `b_N` is
+nondegenerate on `A_N`, and `t_a^2 = 1`.
+
+*An integral lift of `t_a`.* Let `x` in `a + N` with `(x, x) = -1` and `v = 2x`. By
+hypothesis 2, `v` lies in `N`, and `(v, v) = -4`. The reflection is
+`s_v(y) = y - 2 (y, v)/(v, v) v = y + 2 (y, x) x`. For `y` in `N`, `(y, x)` is an integer
+and `s_v(y) = y + (y, x) v` lies in `N`; `s_v` is an involution, so it is an integral
+isometry. For `y` in `N^vee`, `2 (y, x) = (y, v)` is an integer, `(y, x) = (y, a)` modulo
+`ZZ` and `x = a` modulo `N`, so `s_v(y) - y = 2 b_N(y, a) a` modulo `N`: `rho(s_v) = t_a`.
+The spinor sign of `s_v` is `+1` because `(v, v) < 0`. (The node finds two such `x` by a
+bounded search and checks each of these statements on the matrices; the product of the
+two reflections lies in `K(N)`.)
+
+*`bar Gamma_h` for the two cases.* By hypothesis 3 and the cited stabilizer statement,
+`O(M, h)` is generated by the reflections in the simple roots orthogonal to `h`.
+
+- Case 87: `(h, r) = 1` for all ten roots, `O(M, h) = 1`, `bar Gamma_h = 1` and
+  `Gamma_h^+ = K(N)`.
+- Case 86: `(h, r) = 0` exactly for the root `alpha` with label 4,
+  `O(M, h) = {1, s_alpha}`, and `bar Gamma_h = {1, t_a}` of order 2.
+
+*Theorem 5.* `G = Gamma_h^+` satisfies `K(N) ⊆ G ⊆ O^+(N)` by its definition as the
+intersection of the full preimage of a subgroup of `O(q_N)` with `O^+(N)`, and
+`rho(G) ⊆ bar Gamma_h`. By (H1), `F ⊆ G`. By (H2) and Lemma 4 with Theorem 1, `F`
+contains the generating set `P G_1 P^{-1}, ..., P G_39 P^{-1}` of `K(N)`. By (H3),
+`<rho(F)> = bar Gamma_h ⊇ rho(G)`. Proposition 3 gives `<F> = G`. QED.
+
+Theorem 5 uses no property of `P` beyond the two identities of (H2), and no property of
+the lift part of `F` beyond (H1) and (H3). It does not use the surjectivity of
+`O^+(N) -> O(q_N)`: in case 86 the inclusion `bar Gamma_h ⊆ rho(Gamma_h^+)` is given by
+the element `s_v`.
+
+### What the node executes
+
+For each of the two cases, on the family `F` returned by the public call
+`group.group_generators()`:
+
+| Hypothesis | Assertion of the node |
+| --- | --- |
+| integrality | every member has an integer column matrix `y` with `y^T G_N y = G_N`; `G_N^{-1} y^T G_N` is integral, is the inverse, and equals the column matrix of the provider's inverse element |
+| (H1) | `real_spinor_sign = +1` (compression to a maximal positive frame found by rational Gram-Schmidt); the action on `A_N` (the classes of `y d_j - d_j`) is in the expected set `{1}` or `{1, t_a}`; the provider's predicate admits the member (`g in group`) |
+| (H2) | `(blocks, P) = stable_positive_kernel_transport(G_N)` with `blocks = ("U", "U(2)", "E8(-2)")`, `P` integral, `det P = ±1`, `P^T G_N P = G_S`; each `P G_i P^{-1}`, with `G_i` rebuilt in the node, occurs in `F`; in case 87, `F` has exactly these 39 members |
+| (H3) | the set of actions on `A_N` reached from the identity by right multiplication with members of `F` is closed and equals the expected set (the search is refused beyond the published order); the subgroup of the provider's `O(A_N)` generated by the discriminant morphisms of `F` equals, by mutual membership of generators, the retained image `group.discriminant_image()` and the image built from `s_v` (or the trivial subgroup); its cardinality is the published order |
+| route | during the public call none of the provider's `finite_index_schreier_generators`, `finite_index_schreier_generating_morphism` and the port's `_joint_kernel_generators` is entered; in case 87 also none of `_joint_image_lifts`, `discriminant_generator_lifts`, `subgroup_generator_lifts` |
+
+The factorization of Proposition 3 is then carried out on elements that the node builds
+without the family:
+
+- kernel elements `-1`, `s_v s_v'`, `-(s_v s_v')` (built on the public Gram matrix), the
+  conjugates `P w P^{-1}` of kernel elements `w` of `S` (an Eichler transvection, a
+  reflection of norm `-2` in `U`, a transvection along a non-coordinate isotropic vector,
+  a conjugate by an isometry outside `K(S)`, a product), and a mixed product; each is
+  checked to lie in `K(N)` by the node's predicates, and the word
+  `public_family_kernel_word(G_N, F, k)` must evaluate to it exactly, in the node's own
+  evaluation and in `evaluate_signed_word`, and use only positions of transported kernel
+  generators;
+- in case 86, `g = s_v k` for two kernel elements `k`: the node takes the word `w` of
+  the action of `g` from its own search (a word in the lift part), checks that
+  `r = w^{-1} g` is a nonidentity element of `K(N)`, and requires
+  `w · public_family_kernel_word(G_N, F, r)` to evaluate to `g` exactly.
+
+Refusals: `public_family_kernel_word` raises `StableKernelMembershipError` for `s_v`
+(in `Gamma_h^+` in case 86, outside `K(N)`), for the conjugate of the reflection in
+`d_1` and for the conjugate of `-1_U` (spinor sign `-1`), and
+`StableKernelCertificateError` for the lift part alone and for `F` with one transported
+kernel generator removed.
+
+### What is not claimed
+
+- The witnesses are instances of the factorization, not the proof of generation; the
+  proof is Proposition 3 with (H1)-(H3) checked on the whole returned family.
+- Nothing is claimed for subgroups outside `K(L) ⊆ G ⊆ O^+(L)`, for the other 85 cases
+  (carried to #95), or about orbit and stabilizer records (T006).
+- The equality of the provider's subgroup object with the paper's `Gamma_h^+`
+  (hypothesis 5) is the provider's construction; the node checks its retained image and
+  its membership predicate against the independent values and does not reprove it.
 
 ## Indices for the supported block sets
 

@@ -14,7 +14,11 @@ module supplies
 * a replayable stabilizer-chain certificate (spinor stage, then one stage per
   discriminant base class) whose transporters, stabilizer lifts and Schreier
   residual words determine `[O(L) : K(L)]` without forming any element or
-  coset of `O(q_L)`.
+  coset of `O(q_L)`;
+* for a lattice isometric to one of these block sums on another basis, the
+  transport `P` to the standard basis and the words of kernel elements in a
+  family that contains the transported generators `P G_i P^{-1}` (issue #80,
+  T005).
 
 The proofs, the certificate theorem and the JSON schema are maintained in
 ``references/stable-discriminant-kernel-rewriting.md`` (issue #80, T004).
@@ -30,7 +34,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from functools import lru_cache
+from functools import cache, lru_cache
 from importlib import resources
 
 from sage.arith.misc import xgcd
@@ -39,6 +43,7 @@ from sage.matrix.special import block_diagonal_matrix
 from sage.modules.free_module_element import vector
 from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
+from sage.structure.element import Matrix, Vector
 
 CERTIFICATE_SCHEMA = "sage-indefinite-port/stable-positive-kernel-certificate/v1"
 
@@ -114,6 +119,8 @@ def standard_gram(blocks):
 
 
 def _integer_matrix(entries, what: str, error=StableKernelHypothesisError):
+    if not isinstance(entries, (Matrix, Sequence)) or not all(isinstance(row, (Vector, Sequence)) for row in entries):
+        raise error(f"{what} is not an integer matrix: not a sequence of rows")
     rows = [list(row) for row in entries]
     if not rows or any(len(row) != len(rows[0]) for row in rows):
         raise error(f"{what} is not an integer matrix: ragged or empty")
@@ -807,6 +814,148 @@ def factor_stable_positive_kernel_element(gram, blocks, matrix_) -> list[list[in
     if not acts_trivially_on_discriminant(model.gram, element):
         raise StableKernelMembershipError("the matrix acts nontrivially on the discriminant module")
     return _factor(model, element)
+
+
+# ---------------------------------------------------------------------------
+# Transport to a lattice given on another basis (issue #80, T005)
+# ---------------------------------------------------------------------------
+
+# One block order for each supported block set.  Their pairs (rank, |det|) are
+# pairwise distinct: (2, 1), (2, 4), (8, 256), (4, 4), (10, 256), (12, 1024).
+_TRANSPORT_BLOCK_ORDERS = (
+    ("U",),
+    ("U(2)",),
+    ("E8(-2)",),
+    ("U", "U(2)"),
+    ("U", "E8(-2)"),
+    ("U", "U(2)", "E8(-2)"),
+)
+
+
+@cache
+def _kernel_transport(gram):
+    r"""``(blocks, P)`` with `P^T \cdot gram \cdot P` the standard Gram matrix of ``blocks``, or ``None``.
+
+    ``gram`` is an immutable Sage matrix.  ``None`` is the answer "no
+    transport": ``gram`` is not a square symmetric matrix of integers, its rank
+    and absolute determinant are those of no supported block set, or the
+    lattice is not isometric to the standard lattice of the one candidate.
+    The isometry is the one that the port's ``EichlerRecursion().isometry``
+    returns; no search is made here.  The value is retained for the process.
+    The answer depends on the entries only and not on the base ring, because
+    Sage matrices with equal entries over ``ZZ`` and ``QQ`` are equal with
+    equal hashes and so are one key of the retained values.
+    """
+    if not gram.is_square() or not gram.is_symmetric() or any(entry not in ZZ for entry in gram.list()):
+        return None
+    standards = {blocks: standard_gram(blocks) for blocks in _TRANSPORT_BLOCK_ORDERS}
+    candidates = {(standard.nrows(), abs(standard.det())): blocks for blocks, standard in standards.items()}
+    blocks = candidates.get((gram.nrows(), abs(gram.det())))
+    if blocks is None:
+        return None
+    standard = standards[blocks]
+    if gram == standard:
+        transport = identity_matrix(ZZ, gram.nrows())
+    else:
+        from sage_extensions.all import ZZ as ProviderZZ
+        from sage_extensions.all import Lattices
+
+        from sage_indefinite_port.indefinite.recursive import (
+            EichlerRecursion,
+            _column_matrix,
+        )
+
+        def lattice(form):
+            return Lattices(ProviderZZ)([[int(entry) for entry in row] for row in form.rows()])
+
+        isometry = EichlerRecursion().isometry(lattice(standard), lattice(gram))
+        if isometry is None:
+            return None
+        transport = _column_matrix(isometry)
+        if (
+            transport.dimensions() != gram.dimensions()
+            or transport.det() not in (1, -1)
+            or transport.transpose() * gram * transport != standard
+        ):
+            raise StableKernelCertificateError(
+                f"the isometry found from the standard lattice of {blocks!r} does not satisfy "
+                "P^T * gram * P == standard_gram(blocks) with P invertible over the integers"
+            )
+    transport.set_immutable()
+    return blocks, transport
+
+
+def _transported_kernel_family(blocks, transport) -> tuple:
+    r"""The matrices `P G_i P^{-1}` for the kernel family `G_i` of ``standard_gram(blocks)``, in its order."""
+    inverse = _exact_inverse(transport)
+    family = stable_positive_kernel_generators(standard_gram(blocks), blocks)
+    return tuple(transport * generator * inverse for generator in family)
+
+
+def stable_positive_kernel_transport(gram) -> tuple:
+    r"""``(blocks, P)``: a supported block order and an isometry from its standard lattice to ``gram``.
+
+    `P` is an integer matrix with integer inverse and
+    `P^T \cdot gram \cdot P` equal to ``standard_gram(blocks)``; column `j`
+    holds the coordinates, on the basis of ``gram``, of the image of the
+    `j`-th standard basis vector.  ``blocks`` is the one of the six orders
+    ``("U",)``, ``("U(2)",)``, ``("E8(-2)",)``, ``("U", "U(2)")``,
+    ``("U", "E8(-2)")``, ``("U", "U(2)", "E8(-2)")`` with the rank and absolute
+    determinant of ``gram``, and `P` is the identity when ``gram`` is its
+    standard Gram matrix.  Equal ``gram`` gives equal values in one process.
+    Conjugation by `P` carries `K` of the standard lattice onto `K(L)`
+    (``references/stable-discriminant-kernel-rewriting.md``, Lemma 4).
+
+    Raises :class:`StableKernelHypothesisError` when the lattice is not
+    isometric to the standard lattice of a supported block set.
+    """
+    gram = _integer_matrix(gram, "gram")
+    gram.set_immutable()
+    found = _kernel_transport(gram)
+    if found is None:
+        raise StableKernelHypothesisError(
+            "the lattice is not isometric to the standard lattice of a supported block set"
+        )
+    return found
+
+
+def public_family_kernel_word(gram, family, matrix_) -> list[list[int]]:
+    r"""A signed word in ``family`` whose value is the element ``matrix_`` of `K(L)`.
+
+    ``family`` is an ordered family of integer matrices that contains every
+    transported kernel generator `P G_i P^{-1}`, with ``(blocks, P)`` the
+    value of :func:`stable_positive_kernel_transport` at ``gram``.  The word
+    of `P^{-1} \cdot matrix\_ \cdot P` in the kernel family of the standard
+    lattice (:func:`factor_stable_positive_kernel_element`) is rewritten
+    syllable by syllable: ``[i, e]`` becomes ``[p_i, e]`` with ``p_i`` the
+    first position (from 1) at which `P G_i P^{-1}` occurs in ``family``.
+
+    Raises :class:`StableKernelMembershipError` when ``matrix_`` is not in
+    `K(L)`, :class:`StableKernelCertificateError` when some `P G_i P^{-1}` is
+    not a member of ``family`` and :class:`StableKernelHypothesisError` when
+    ``gram`` has no transport.
+    """
+    blocks, transport = stable_positive_kernel_transport(gram)
+    element = _integer_matrix(matrix_, "matrix", StableKernelMembershipError)
+    if element.dimensions() != transport.dimensions():
+        raise StableKernelMembershipError("the matrix has the wrong size for the lattice")
+    word = factor_stable_positive_kernel_element(
+        standard_gram(blocks), blocks, _exact_inverse(transport) * element * transport
+    )
+    first_position: dict = {}
+    for position, member in enumerate(family, start=1):
+        member = _integer_matrix(member, "a family matrix", StableKernelCertificateError)
+        member.set_immutable()
+        first_position.setdefault(member, position)
+    positions = []
+    for index, generator in enumerate(_transported_kernel_family(blocks, transport), start=1):
+        generator.set_immutable()
+        if generator not in first_position:
+            raise StableKernelCertificateError(
+                f"the family does not contain the transported kernel generator number {index}"
+            )
+        positions.append(first_position[generator])
+    return [[positions[index - 1], exponent] for index, exponent in word]
 
 
 # ---------------------------------------------------------------------------

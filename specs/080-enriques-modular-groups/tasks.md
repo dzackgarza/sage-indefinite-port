@@ -48,7 +48,7 @@ Budget: 2h
     acceptance = "A comment on #80 holds the review record with every item of the description and the decision `accepted` for the node `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` and for the generation proof at the reviewed revision, and `references/stable-discriminant-kernel-rewriting.md` links that comment with the revision. The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`, with the node and `src` unchanged since the reviewed revision."
 ### Unit 2: T005
 Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_port/indefinite/stable_congruence.py, src/sage_indefinite_port/indefinite/character_kernels.py, references/stable-discriminant-kernel-rewriting.md, tests/test_enriques_gamma_h_composition.py
-- [ ] T005 id = "T005"
+- [x] T005 id = "T005"
     order = 4
     prerequisites = ["T004"]
     requirements = []
