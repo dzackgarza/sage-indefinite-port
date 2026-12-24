@@ -718,7 +718,7 @@ def boundaries():
         out[f"{BND}test_enriques_modular_groups_match_dutour_sikiric_hulek[case_{c['case']}]"] = (
             budget(t), f"{BC}#enriques N sig(2,10) |A|=1024 |Gamma image|={c['group_order']} orbits={counts}" + (" +shared setup" if idx == 0 else ""))
     ci = _load("enriques_classical_indices.json")
-    for c in ci["consistent_with_table"] + ci["inconsistent_with_table"]:
+    for c in ci["consistent_with_table"]:
         out[f"{BND}test_classical_polarization_indices[degree_{c['degree']}]"] = (budget(gamma_h + t_image(i, 40, lo)), f"{BC}#enriques Gamma_h image only, case {c['case']}")
     return out
 

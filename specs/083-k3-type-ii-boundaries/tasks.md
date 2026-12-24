@@ -10,7 +10,7 @@ Acceptance: just _accept-083-types
 ### Unit 1: T017
 Paths: ci/test_budget_models/B.py, ci/test_budgets.json
 Budget: 1h
-- [ ] T017 id = "T017"
+- [x] T017 id = "T017"
     order = 0
     prerequisites = []
     requirements = ["FR-011"]
