@@ -3,6 +3,7 @@
 Owner: issue #80, task T004 (`specs/080-enriques-modular-groups/tasks.md`).
 Implementation: `src/sage_indefinite_port/indefinite/stable_congruence.py`.
 Packaged certificate: `src/sage_indefinite_port/indefinite/certificates/enriques_stable_positive_kernel.json`.
+Independent mathematical review (T010): https://github.com/dzackgarza/sage-indefinite-port/issues/80#issuecomment-8032297088, reviewed revision b278b6f3, decision: accepted.
 
 For an even lattice `L` write `K(L) = ker(O(L) -> O(q_L)) ∩ O^+(L)`: the integral
 isometries that act trivially on the discriminant module `A_L = L^vee / L` and have
