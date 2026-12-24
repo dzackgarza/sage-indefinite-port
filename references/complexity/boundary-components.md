@@ -88,6 +88,43 @@ classes are the genus of `<-2k> ⊕ 2E8(-1)` of rank 17: `h = 4` for `k = 1`
 and `h = 9` for `k = 2` (Scattone, §§5.4, 6). Each test costs about `h^2`
 rank-17 definite isometry tests.
 
+## K3 Type II per-class checks (#83)
+
+The module `tests/test_oracle_k3_type_ii_classes.py` checks one recorded
+plane, or one pair of recorded planes, of `Λ_{2k}` per node
+(`specs/083-k3-type-ii-boundaries/spec.md`, DEC-2 and DEC-15). The planes are
+read from `tests/specimens/k3_type_ii_planes.json`; no node of this section
+repeats the classification of the preceding section. The model is
+`ci/test_budget_models/K.py`. Each unit of #83 that adds nodes to the module
+adds their count here.
+
+### Plane node: `test_recorded_plane_is_primitive_isotropic[degree_d-class_i]`
+
+Input: the record (two Gram matrices of rank 21 and 13 planes, each two
+vectors of `Z^21`) and one plane `v_1, v_2` of it. Every step is arithmetic
+on given integers; nothing is searched or enumerated. With `DOT` one compiled
+integer dot product of length at most 12 (`zz_dot_12`), the node does:
+
+| Step | Count | Price |
+| --- | --- | --- |
+| Decode the record | `V = 2 · 21^2 + 13 · 2 · 21 = 1428` integers when both lists are complete; the model counts the integers of the committed record | `V · DOT`, one small exact operation per decoded value (the convention of scope F for a fixture read) |
+| Compare the recorded Gram matrix with the block sum of D-1 | 21 rows of 21 entries; a row of 21 entries is two passes of length at most 12 | `21 · 2 · DOT` |
+| The three pairings `v_i^T G v_j` | per pairing the 21 row products of `G v_j` and one final product, each of length 21 | `3 · 22 · 2 · DOT` |
+| Rank of the 2 × 21 coordinate matrix | one elimination with at most one row operation on 21 entries; bounded by the largest measured exact rank, an 18 × 18 elimination with 17 row operations | `qq_rank_18` |
+| The `C(21, 2) = 210` minors of order 2 | each is a two-term integer product | `210 · DOT` |
+| Greatest common divisor of the 210 minors | 209 successive gcd steps of two integers below `N = 2 B^2 + 1`, where `B` is the largest absolute value of a coordinate of the plane (a minor `a d - b c` has absolute value at most `2 B^2`). Euclid's algorithm on `0 ≤ u, v < N` takes at most `⌈log_φ(√5 N)⌉ - 2` division steps (Knuth, *The Art of Computer Programming*, vol. 2, 3rd ed., §4.5.3, Corollary L) | `209 · (⌈log_φ(√5 N)⌉ - 2) · DOT` |
+
+A division step of two machine-size integers is one machine division; it is
+charged one `DOT`, which is twelve multiply-adds and the call. The model
+therefore needs no primitive that `unit_costs.json` lacks.
+
+`B` is an invariant of the input that is read from the record without
+running the node, so each of the 13 parameters has its own value. The sum is
+of the order of a millisecond for every parameter: the node has no branch
+whose cost depends on the lattice beyond `B`. Construction of the Sage
+matrices is not charged (`README.md`, "Constructing any object is
+negligible").
+
 ## Enriques modular groups
 
 `N = U ⊕ U(2) ⊕ E8(-2)` has signature `(2, 10)` and `A_N = (Z/2)^10` with the

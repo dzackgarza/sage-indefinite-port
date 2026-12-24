@@ -156,3 +156,29 @@ setup-openmath-os:
         git -C "$HOME/ai" pull --ff-only
     fi
     REPO="$HOME/ai" just -f "$HOME/ai/justfile" setup-openmath-os
+
+[doc("Acceptance of #83 milestone v1.1: the six type nodes of the K3 Type II classes, each in its own process. A named node runs when its id is a line of ci/test_budget_models/nodes.txt.")]
+[private]
+_accept-083-types:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    module=tests/test_oracle_k3_type_ii_classes.py
+    nodes=(
+        "$module::test_degree_two_types_are_the_four_published"
+        "$module::test_degree_four_types_are_the_nine_published"
+        "$module::test_recorded_plane_is_primitive_isotropic[degree_2-class_0]"
+        "$module::test_recorded_plane_is_primitive_isotropic[degree_4-class_0]"
+        "$module::test_degree_two_quotient_root_type[class_0]"
+        "$module::test_degree_four_generalised_type_is_the_published_model[class_0]"
+    )
+    ran=0
+    for node in "${nodes[@]}"; do
+        if grep -Fxq -- "$node" ci/test_budget_models/nodes.txt; then
+            just test-node "$node"
+            ran=$((ran + 1))
+        fi
+    done
+    if [ "$ran" -eq 0 ]; then
+        echo "No node of the #83 type acceptance is a line of ci/test_budget_models/nodes.txt" >&2
+        exit 1
+    fi

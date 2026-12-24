@@ -26837,7 +26837,20 @@
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[4]": "[B] references/complexity/vector-orbits.md#stabilizers E10 s=4 k=2, v-perp definite, mod-2 image on 1023 vectors",
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[6]": "[B] references/complexity/vector-orbits.md#stabilizers E10 s=6 k=2, v-perp definite, mod-2 image on 1023 vectors",
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[8]": "[B] references/complexity/vector-orbits.md#stabilizers E10 s=8 k=2, v-perp definite, mod-2 image on 1023 vectors",
-    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": "[B] references/complexity/orthogonal-group-generators.md#isotropic-stabilizers rank-3 Lorentzian pointed, v-perp binary; finite order 2"
+    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": "[B] references/complexity/orthogonal-group-generators.md#isotropic-stabilizers rank-3 Lorentzian pointed, v-perp binary; finite order 2",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_0]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 9 division steps each (largest coordinate 6)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_1]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 13 division steps each (largest coordinate 14)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_2]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 14 division steps each (largest coordinate 19)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_3]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 15 division steps each (largest coordinate 26)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_0]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 12 division steps each (largest coordinate 12)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_1]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 12 division steps each (largest coordinate 12)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_2]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 13 division steps each (largest coordinate 14)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_3]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 14 division steps each (largest coordinate 20)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_4]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 14 division steps each (largest coordinate 21)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_5]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 16 division steps each (largest coordinate 29)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_6]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 15 division steps each (largest coordinate 26)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_7]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 17 division steps each (largest coordinate 38)",
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_8]": "[K] boundary-components.md#k3-type-ii-per-class-checks-83 plane node: 1428 decoded integers, Gram comparison, 3 pairings in rank 21, rank of 2 x 21, 210 minors, gcd in <= 17 division steps each (largest coordinate 40)"
   },
   "budgets": {
     "tests/acceptance/test_boundaries.sage::test_classical_polarization_indices[degree_10]": 4.27,
@@ -53677,7 +53690,20 @@
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[4]": 0.699,
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[6]": 0.701,
     "tests/acceptance/test_vector_stabilizers.sage::test_e10_stabilizer_indices_match_brandhorst_gonzalez_alonso[8]": 0.704,
-    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": 0.0107
+    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": 0.0107,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_0]": 0.00158,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_1]": 0.00192,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_2]": 0.00201,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_3]": 0.00209,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_0]": 0.00184,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_1]": 0.00184,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_2]": 0.00192,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_3]": 0.00201,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_4]": 0.00201,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_5]": 0.00218,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_6]": 0.00209,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_7]": 0.00227,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_8]": 0.00227
   },
   "prices": {
     "tests/acceptance/test_boundaries.sage::test_dawes_building_incidence_graph_is_the_published_figure[dawes_2U2_A2_stable]": 2475.0,
@@ -53711,7 +53737,20 @@
     "tests/acceptance/test_vector_orbits.sage::test_e10_orbit_counts_match_brandhorst_gonzalez_alonso[2]": 32.5,
     "tests/acceptance/test_vector_orbits.sage::test_i_2_10_is_transitive_on_norm_minus_one_vectors": 7.8,
     "tests/acceptance/test_vector_orbits.sage::test_published_representatives_are_one_per_orbit[4]": 62.9,
-    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": 0.5
+    "tests/acceptance/test_vector_stabilizers.sage::test_vector_stabilizer_has_oscars_order": 0.5,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_0]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_1]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_2]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_2-class_3]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_0]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_1]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_2]": 0.09,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_3]": 0.11,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_4]": 0.09,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_5]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_6]": 0.07,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_7]": 0.08,
+    "tests/test_oracle_k3_type_ii_classes.py::test_recorded_plane_is_primitive_isotropic[degree_4-class_8]": 0.08
   },
   "source": "ci/build_test_budgets.py over ci/test_budget_models, from references/complexity"
 }

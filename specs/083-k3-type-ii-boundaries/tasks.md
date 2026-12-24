@@ -21,7 +21,7 @@ Budget: 1h
 ### Unit 2: T001
 Paths: tests/specimens/k3_type_ii_planes.json, tests/test_oracle_k3_type_ii_classes.py, references/k3-type-ii-boundaries.md, ci/build_test_budgets.py, references/complexity/boundary-components.md, ci/test_budget_models/K.py, ci/test_budget_models/nodes.txt, ci/test_budgets.json, references/complexity/triage.md, justfile
 Budget: 4h
-- [ ] T001 id = "T001"
+- [x] T001 id = "T001"
     order = 1
     prerequisites = ["T017"]
     requirements = ["FR-002", "FR-003", "FR-008", "FR-011"]

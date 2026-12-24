@@ -12,7 +12,7 @@ from pathlib import Path
 
 MODELS = Path(__file__).parent / "test_budget_models"
 # E owns the cubic-division Voronoi witnesses that F also priced; G re-derives part of E's scope.
-ORDER = "ABCDFEG"
+ORDER = "ABCDFEGK"
 
 
 def _load(group):
@@ -31,13 +31,20 @@ def main():
             assert seconds > 0, (node, seconds)
             budgets[node], basis[node], owner[node] = float(f"{seconds:.3g}"), f"[{group}] {reason}", group
     # The model ledger contains historical test nodes. Only tests that still
-    # exist in the independently sourced acceptance corpus may be scheduled.
+    # exist in the independently sourced acceptance corpus, or in the module of
+    # per-class K3 Type II checks (#83), may be scheduled.
     current_functions = {
         f"tests/acceptance/{path.name}": set(
             re.findall(r"(?m)^def (test_\w+)\(", path.read_text())
         )
         for path in (MODELS.parent.parent / "tests/acceptance").glob("test_*.sage")
     }
+    current_functions["tests/test_oracle_k3_type_ii_classes.py"] = set(
+        re.findall(
+            r"(?m)^def (test_\w+)\(",
+            (MODELS.parent.parent / "tests/test_oracle_k3_type_ii_classes.py").read_text(),
+        )
+    )
     nodes = [
         node for node in (MODELS / "nodes.txt").read_text().splitlines()
         if "::" in node
