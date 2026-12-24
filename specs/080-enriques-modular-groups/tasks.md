@@ -13,11 +13,22 @@ Paths: src/sage_indefinite_port/indefinite/stable_congruence.py, src/sage_indefi
     goals = []
     description = "from T001,T002,T003: turn the residual-retaining stabilizer-chain construction into an exact integral generating family for K = ker(O(N) -> O(q_N)) cap O^+(N), with its source hypotheses, transporter/lift/residual certificate, complete factorization procedure, and maintained generation proof. Preserve real-spinor positivity and integral forward/inverse actions. Enumerate only discriminant-module points and their orbit transporters, never elements or cosets of O(q_N). Supply enough stage data for independent replay; a matrix list whose index is merely asserted is insufficient. The separate mathematical test authority supplies small-kernel/conflicting-hypothesis expectations and witnesses without editing frozen tests or fixtures."
     acceptance = "The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`. It independently computes |O(q_N)| from the classical finite-group formula, replays the spinor and ten discriminant stages (at most 1024 dual-coordinate classes per action), checks every transporter/stabilizer lift/Schreier residual and exact integral inverse, derives [O(N):K] = 93997183795200 and [O^+(N):K] = 46998591897600, and evaluates returned signed words on independent kernel witnesses. It also runs the independently established U, U(2), trivial-kernel and conflicting-hypothesis specimens and rejects both an omitted residual and any q_N-element/coset enumeration."
+### Unit 5: T009
+Paths: src/sage_indefinite_port/indefinite/stable_congruence.py
+Budget: 1h
+- [ ] T009 id = "T009"
+    order = 1
+    prerequisites = ["T008"]
+    requirements = []
+    evidence = {"pending": "Contribution audit 1 of run c5a29b1b (finding H2 and the src half of D4): `recognized_blocks` and `is_stable_positive_kernel_element` catch the typed error of malformed input and return `None` or `False`, the values of their ordinary answers (POLICY.NO_EXCEPTION_CONTROL_FLOW), and `shift` in `_small_representative` is unused."}
+    goals = []
+    description = "returned by contribution audit 1 of run c5a29b1b (`.specify/workflows/runs/c5a29b1b/audit-1.md`, findings H2 and D4). Role: the implementer, who edits no test. (H2) `recognized_blocks` compares `gram` with the standard Gram matrices of the supported block orders directly and catches nothing, so a Gram matrix that is none of them, a rational one included, matches none and gives `None`; `is_stable_positive_kernel_element` no longer catches `StableKernelHypothesisError` or `StableKernelMembershipError`, so malformed input raises. The sentence `it never raises` of `repair.md` (\"Evidence path for a caller who checks the claim\") was written by run c5a29b1b and is not a standard for this task. (D4, src half) The unused variable `shift` of `_small_representative` is removed (ruff `RUF059`). The findings `B019` and `UP033` of the same ruff run stay with #36. No public name, signature, certificate or return value on well-formed input changes."
+    acceptance = "The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`, on the node as T008 left it and unchanged by this task. `recognized_blocks` and `is_stable_positive_kernel_element` contain no `try` and no `except` (`sed -n '/^def recognized_blocks/,/^def /p;/^def is_stable_positive_kernel_element/,/^def /p' src/sage_indefinite_port/indefinite/stable_congruence.py | grep -nE 'try:|except'` prints nothing), and `ruff check --no-cache --select RUF059 src/sage_indefinite_port/indefinite/stable_congruence.py` reports nothing. The diff of the commit touches only `stable_congruence.py` and the T009 box."
 ### Unit 6: T010
 Paths: references/stable-discriminant-kernel-rewriting.md
 Budget: 2h
 - [ ] T010 id = "T010"
-    order = 1
+    order = 2
     prerequisites = ["T008", "T009"]
     requirements = []
     evidence = {"pending": "Contribution audit 1 of run c5a29b1b (finding H1): no inspectable review of T004's node exists. Comment 8025463981 on #80 names no test, revision, reviewer or date, the reviewer's report is not retained, and the last test commits and a proof correction came after that reviewer's probes; T004 is ticked and published as certified on this node."}
@@ -27,7 +38,7 @@ Budget: 2h
 ### Unit 2: T005
 Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_port/indefinite/stable_congruence.py, references/stable-discriminant-kernel-rewriting.md, tests/test_enriques_gamma_h_composition.py
 - [ ] T005 id = "T005"
-    order = 2
+    order = 3
     prerequisites = ["T004"]
     requirements = []
     evidence = {"pending": "The stable-positive kernel is not composed through the existing public subgroup boundary; finite-image order checks alone cannot detect omitted kernel generators."}
@@ -37,7 +48,7 @@ Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_por
 ### Unit 3: T006
 Paths: src/sage_indefinite_port/indefinite/marked_lattices.py, src/sage_indefinite_port/indefinite/isotropic_induction.py, src/sage_indefinite_port/indefinite/recursive.py, references/enriques-public-records.md, tests/test_enriques_public_records.py
 - [ ] T006 id = "T006"
-    order = 3
+    order = 4
     prerequisites = ["T005"]
     requirements = []
     evidence = {"pending": "The orbit route has an independently measured apex-stabilizer/conversion wall, and existing count assertions do not check exact integral stabilizer generators or transporter records."}
