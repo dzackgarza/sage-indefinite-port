@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: Draft
+**Status**: Reviewed `aligned` (specification review of run b8f19366); plan approved, tasks on main (`add39e49`)
 
 **Authority**: [#83](https://github.com/dzackgarza/sage-indefinite-port/issues/83) (issue updated 2026-12-03T13:53:16Z), with its audit comment 7206036542 (finding SIP-083-F01). The issue retains its complete acceptance. Starting revision: port `349284f4b9b1ee5501d3d77c6b898f9b8bc6a480`, provider `dzackgarza/sage-extensions` `8e99cb6a672787d1c53a577f8567da3ebc5a0720`. The repair contract `specs/083-k3-type-ii-boundaries/repair.md` of the earlier run stays in force for the production dispatch that it specified; this specification governs what #83 still requires after that dispatch landed (commits `bfd50cc3`, `4f158005`).
 
