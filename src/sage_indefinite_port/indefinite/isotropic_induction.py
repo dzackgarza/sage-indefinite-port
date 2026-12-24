@@ -60,6 +60,8 @@ type Vector = Lattices.ElementMethods
 type Flag = tuple[Vector, Parent]
 """A flag Zu < J < L: a primitive isotropic u and the totally isotropic plane J containing it, a subobject of L."""
 
+_SUBSPACE_EXTENSION_CACHE = {}
+
 
 class UnsupportedRankError(ValueError):
     """Totally isotropic sublattices of rank above 2 are outside the induction (map §13.5)."""
@@ -377,7 +379,22 @@ class IsotropicInduction:
         and include its full pointwise-perpendicular kernel. Their images
         on the perpendicular are the ambient flag group and the extension
         stabilizer, respectively; thus the second group lies in the first.
+
+        The rank-two plane classes and the (1, 2) flag classes of a lattice
+        both ask for the extensions of the same rank-one radical with the same
+        rational stabilizer action, so the exact transversal is retained once
+        per `(lattice, radical, radical_images)`.
         """
+        key = (lattice, radical, radical_images)
+        cached = _SUBSPACE_EXTENSION_CACHE.get(key)
+        if cached is None:
+            cached = tuple(self._subspace_extensions(lattice, radical, radical_images))
+            _SUBSPACE_EXTENSION_CACHE[key] = cached
+        return iter(cached)
+
+    def _subspace_extensions(
+        self, lattice: Lattices.ParentMethods, radical: tuple[Vector, ...], radical_images: tuple[tuple[Vector, ...], ...]
+    ) -> Iterator[tuple[Vector, ...]]:
         reduction = self.reduction(lattice, *radical)
         quotient = reduction.quotient_lattice()
         action = self.recursion.isotropic_stabilizer_action(radical, radical_images)

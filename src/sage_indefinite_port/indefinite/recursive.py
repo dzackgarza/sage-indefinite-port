@@ -275,14 +275,22 @@ def _integral_generator_set(
                 # can change this source step only by shortening the pair
                 # or matching a retained action, so other full matrix keys
                 # need no materialization.
-                candidates = tuple(
-                    normalized(products[index], products[index + 4], int(norms[index]), int(norms[index + 4]))
-                    for index in range(4)
-                    if (
-                        min(int(norms[index]), int(norms[index + 4])) < max(a_norm, b_norm)
-                        or min(int(norms[index]), int(norms[index + 4])) in norm_counts
-                    )
-                )
+                threshold = max(a_norm, b_norm)
+                candidates = []
+                for index in range(4):
+                    direct_norm = int(norms[index])
+                    inverse_norm = int(norms[index + 4])
+                    smallest = min(direct_norm, inverse_norm)
+                    if smallest < threshold or smallest in norm_counts:
+                        candidates.append(
+                            normalized(
+                                products[index],
+                                products[index + 4],
+                                direct_norm,
+                                inverse_norm,
+                            )
+                        )
+                candidates = tuple(candidates)
                 if not candidates:
                     continue
                 # The same source pair products can certify redundancy

@@ -742,6 +742,418 @@ def _cached_character_image(quotient, isometry):
     return quotient.image_space()(components.__getitem__)
 
 
+_CHARACTER_DATUM_CACHE = {}
+
+
+def _elementary_abelian_coordinates(discriminant_group):
+    r"""Explicit ``F_2`` coordinates on a 2-elementary finite discriminant group.
+
+    The action of ``O(L)`` on ``A_L = L^\#/L`` is linear over ``F_2`` whenever
+    ``A_L`` is 2-elementary, so its permutation on all of ``A_L`` is determined
+    by its values on a basis.  This turns the finite-character orbit walk from
+    thousands of morphism evaluations per generator into a few dozen.
+    """
+    if int(discriminant_group.exponent()) != 2:
+        return None
+    order = int(discriminant_group.cardinality())
+    if order == 0 or (order & (order - 1)):
+        return None
+    zero = discriminant_group.zero()
+    elements = tuple(discriminant_group)
+    index = {element: position for position, element in enumerate(elements)}
+    basis = []
+    subset_sums = {zero: 0}
+    for generator in discriminant_group.module_generators():
+        if generator in subset_sums:
+            continue
+        bit = 1 << len(basis)
+        basis.append(generator)
+        subset_sums = {
+            **subset_sums,
+            **{
+                element + generator: mask | bit
+                for element, mask in subset_sums.items()
+            },
+        }
+        if len(subset_sums) == order:
+            break
+    if len(subset_sums) != order:
+        return None
+    return {
+        "elements": elements,
+        "index": index,
+        "basis": tuple(basis),
+        "subset_sums": subset_sums,
+        "mask_of": {
+            index[element]: mask for element, mask in subset_sums.items()
+        },
+        "inverse_mask": {
+            mask: index[element] for element, mask in subset_sums.items()
+        },
+    }
+
+
+def _discriminant_permutation(generator, coordinates):
+    r"""Permutation of all elements of ``A_L`` induced by one owned isometry.
+
+    ``A_L`` is 2-elementary, so the discriminant action is ``F_2``-linear and
+    is fully determined by its values on an independent basis.  Computing those
+    images once turns the finite orbit walk into tuple relabellings.
+    """
+    from functools import reduce
+    from operator import xor
+
+    index = coordinates["index"]
+    basis = coordinates["basis"]
+    subset_sums = coordinates["subset_sums"]
+    mask_of = coordinates["mask_of"]
+    inverse_mask = coordinates["inverse_mask"]
+    size = len(coordinates["elements"])
+    rho = generator.discriminant_morphism()
+    images = [mask_of[index[rho(basis_element)]] for basis_element in basis]
+    permutation = [None] * size
+    for element, mask in subset_sums.items():
+        image_mask = reduce(
+            xor,
+            (images[position] for position in range(len(basis)) if (mask >> position) & 1),
+            0,
+        )
+        permutation[index[element]] = inverse_mask[image_mask]
+    permutation = tuple(permutation)
+    if any(
+        permutation[index[basis_element]] != index[rho(basis_element)]
+        for basis_element in basis
+    ):
+        raise ArithmeticError(
+            "the linearized discriminant action disagrees with the morphism on a basis"
+        )
+    return permutation
+
+
+def _ambient_datum_action(quotient, coordinates):
+    r"""Signed generator permutations of ``A_L`` and their integral column matrices.
+
+    Entry ``j`` of the positive family is the discriminant action of
+    ``quotient._ambient_generators()[j]`` and the column matrix of that owned
+    isometry; its negative is the inverse.  The finite action is certified to
+    agree with the morphism on the chosen basis, and the matrix family is
+    certified to multiply in the owned order, so a signed word built here is
+    both a genuine integral isometry and carries the finite datum along.
+    """
+    from sage_indefinite_port.indefinite.recursive import _column_matrix
+
+    ambient_generators = tuple(quotient._ambient_generators())
+    key = (quotient.lattice, tuple(sorted(quotient._image_labels)))
+    cache = _CHARACTER_DATUM_CACHE.get(key)
+    if cache is not None and cache["generators"] == ambient_generators:
+        return cache
+    size = len(coordinates["elements"])
+    permutations = tuple(
+        _discriminant_permutation(generator, coordinates)
+        for generator in ambient_generators
+    )
+    inverses = []
+    for permutation in permutations:
+        inverse = [None] * size
+        for source, target in enumerate(permutation):
+            inverse[target] = source
+        inverses.append(tuple(inverse))
+    import numpy as np
+
+    matrices = tuple(libgap(_column_matrix(generator)) for generator in ambient_generators)
+    numpy_matrices = tuple(
+        np.array([[int(entry) for entry in row] for row in matrix.sage()], dtype=np.int64)
+        for matrix in matrices
+    )
+    cache = {
+        "generators": ambient_generators,
+        "permutations": permutations,
+        "inverse_permutations": tuple(inverses),
+        "matrices": matrices,
+        "inverse_matrices": tuple(matrix.Inverse() for matrix in matrices),
+        "numpy_matrices": numpy_matrices,
+        "numpy_inverse_matrices": tuple(
+            np.array([[int(entry) for entry in row] for row in matrix.sage()], dtype=np.int64)
+            for matrix in tuple(matrix.Inverse() for matrix in matrices)
+        ),
+    }
+    _CHARACTER_DATUM_CACHE[key] = cache
+    return cache
+
+
+def _marked_character_legs(marked):
+    r"""Consecutive arrows of a marked sublattice or isotropic flag into its apex."""
+    try:
+        arrows = marked.arrows()
+    except AttributeError:
+        return (marked.arrow(),)
+    return tuple(arrows)
+
+
+def _marked_character_datum(marked, coordinates):
+    r"""The divided-class sets ``D(I)`` of every leg of a marked isotropic chain.
+
+    For a primitive isotropic sublattice ``I <= L``,
+    ``D(I) = {[u/div(u)] : u primitive in I}`` is a subset of ``A_L``
+    (Dutour Sikirić--Hulek, arXiv:2302.01679v2, §3.6).  Every isometry of
+    ``L`` carries ``D(I)`` to ``D(gI)`` by its discriminant action, so the
+    tuple of these sets over the legs of a line, plane or flag is an exact
+    finite character datum for the coset space being split.
+    """
+    from sage_extensions.categories.orthogonal_quotients import (
+        _isotropic_divided_class_set,
+    )
+
+    try:
+        functor = marked.functor()
+        shape = functor.domain()
+        top = shape(int(shape.object_set().cardinality()) - 1)
+        legs = tuple(
+            functor(shape.Mor(vertex, top).unique())
+            for vertex in shape.objects()
+            if vertex is not top
+        )
+    except AttributeError:
+        legs = (marked.arrow(),)
+    index = coordinates["index"]
+    datum = []
+    for leg in legs:
+        domain = leg.domain()
+        basis = tuple(
+            leg(domain.module_generator(label))
+            for label in domain.module_generating_set()
+        )
+        subobject = leg.codomain().subobject_on(basis)
+        datum.append(
+            frozenset(
+                index[element]
+                for element in _isotropic_divided_class_set(leg.codomain(), subobject)
+            )
+        )
+    return tuple(datum)
+
+
+def _act_on_datum(datum, permutation):
+    return tuple(
+        frozenset(permutation[element] for element in part) for part in datum
+    )
+
+
+_CHARACTER_DATUM_ORBIT_CACHE = {}
+_CHARACTER_DATUM_ROWS_CACHE = {}
+
+
+def _character_datum_transversal(quotient, datum, coordinates):
+    r"""Integral column-matrix transversal of the ambient group orbit of ``datum``.
+
+    Breadth-first search over the signed ambient generating family records an
+    integer column matrix ``M`` for each reached datum ``D(g . marked)``.  The
+    identity matrix starts at ``datum``; prepending generator ``s`` applies the
+    linearized discriminant permutation to the datum and multiplies the matrix
+    on the left, matching the owned product ``s * g``.  The result covers the
+    *group* orbit, not merely the monoid orbit, and datum-to-matrix assignments
+    are shared by every orbit walk on the same ambient character action.
+    """
+    import numpy as np
+
+    action = _ambient_datum_action(quotient, coordinates)
+    rows_key = (quotient.lattice, tuple(sorted(quotient._image_labels)))
+    rows_cache = _CHARACTER_DATUM_ROWS_CACHE.setdefault(rows_key, {})
+    orbit_key = (rows_key, datum)
+    cached = _CHARACTER_DATUM_ORBIT_CACHE.get(orbit_key)
+    if cached is not None:
+        return cached
+
+    ambient_generators = action["generators"]
+    if len(ambient_generators) >= 2:
+        from sage_indefinite_port.indefinite.recursive import _column_matrix
+
+        composed = _column_matrix(ambient_generators[0] * ambient_generators[1])
+        if action["matrices"][0] * action["matrices"][1] != libgap(composed):
+            raise ArithmeticError(
+                "carried column matrices do not multiply in the owned group order"
+            )
+
+    permutations = action["permutations"] + action["inverse_permutations"]
+    matrices = action["numpy_matrices"] + action["numpy_inverse_matrices"]
+    rank = int(quotient.lattice.module_rank())
+    one = np.eye(rank, dtype=np.int64)
+    one_rows = tuple(tuple(int(entry) for entry in row) for row in one)
+    if datum in rows_cache:
+        seed = rows_cache[datum]
+    else:
+        seed = one_rows
+        rows_cache[datum] = seed
+    reached = {datum: seed}
+    queue = [datum]
+    head = 0
+    while head < len(queue):
+        point = queue[head]
+        head += 1
+        matrix = np.array(reached[point], dtype=np.int64)
+        for permutation, generator_matrix in zip(permutations, matrices):
+            image = _act_on_datum(point, permutation)
+            if image not in reached:
+                if image not in rows_cache:
+                    product = generator_matrix @ matrix
+                    if int(np.abs(product).max()) >= 2**40:
+                        raise ArithmeticError(
+                            "exact integer matrix product exceeds the safe machine-word bound"
+                        )
+                    rows_cache[image] = tuple(
+                        tuple(int(entry) for entry in row) for row in product
+                    )
+                reached[image] = rows_cache[image]
+                queue.append(image)
+    transversal = tuple(reached[point] for point in queue)
+    _CHARACTER_DATUM_ORBIT_CACHE[orbit_key] = transversal
+    return transversal
+
+
+_MOVED_MARKED_PREP_CACHE = {}
+
+
+def _moved_marked_preparation(category, marked):
+    r"""Precompute the fixed leg data of ``marked`` for postcomposition by apex isometries."""
+    key = (category, marked)
+    prepared = _MOVED_MARKED_PREP_CACHE.get(key)
+    if prepared is not None:
+        return prepared
+    import numpy as np
+
+    from sage_extensions.categories.abstract_categories.products import (
+        FiniteSequenceDiagram,
+    )
+
+    transitions = _marked_character_legs(marked)
+    last = transitions[-1]
+    target = last.codomain()
+    labels = tuple(target.module_generating_set())
+    source = last.domain()
+    coordinates = np.array(
+        [
+            [
+                int(last(source.module_generator(label)).to_vector()(entry))
+                for entry in labels
+            ]
+            for label in source.module_generating_set()
+        ],
+        dtype=np.int64,
+    )
+    if len(transitions) == 1:
+        from sage_extensions.categories.abstract_categories.arrow_categories import (
+            _walking_arrow_functor,
+        )
+
+        constructor = lambda moved_leg: category(
+            _walking_arrow_functor(target.lattice_category(), moved_leg)
+        )
+    else:
+        objects = (transitions[0].domain(), *(leg.codomain() for leg in transitions[:-1]))
+        base = target.lattice_category()
+        previous = tuple(transitions[:-1])
+
+        def constructor(moved_leg):
+            diagram = FiniteSequenceDiagram(
+                (*objects, target), (*previous, moved_leg), base
+            )
+            return category(diagram)
+
+    prepared = (last, labels, source, target, coordinates, constructor)
+    _MOVED_MARKED_PREP_CACHE[key] = prepared
+    return prepared
+
+
+def _moved_marked_object(category, marked, rows):
+    r"""The owned marked object ``M . marked`` for a column matrix ``rows``.
+
+    This is the same diagram as ``category.apex_action(isometry, marked)`` for
+    the integral isometry with those columns: its apex leg is the leg of
+    ``marked`` postcomposed with the isometry, while the earlier transitions of
+    a flag are unchanged.  Reading the moved leg's generator images directly
+    from the carried column matrix avoids rebuilding one full isometry object
+    and re-validating the unchanged flag transitions for every representative.
+    """
+    import numpy as np
+
+    last, labels, source, target, coordinates, constructor = _moved_marked_preparation(
+        category, marked
+    )
+    matrix = np.array(rows, dtype=np.int64)
+    images = [
+        target.element_class(
+            target,
+            {label: int(value) for label, value in zip(labels, row) if value},
+        )
+        for row in coordinates @ matrix.T
+    ]
+    return constructor(last.parent()(lambda label: images[label]))
+
+
+def _split_orbit_by_character_datum(self, marked, subgroup):
+    r"""Exact double-coset splitting for a trivial finite subgroup image.
+
+    Let ``chi`` be the joint finite character of ``O(L)`` and ``Gamma`` a
+    subgroup containing ``ker(chi)`` with trivial character image.  The double
+    cosets ``Gamma \ O(L) / Stab(marked)`` are then the cosets of
+    ``chi(Stab(marked))`` in ``chi(O(L))``.  For a primitive isotropic line,
+    plane or flag, Dutour Sikirić--Hulek (arXiv:2302.01679v2, §3.6 and
+    Lemma 3.6; pinned `references/vendor/arxiv/2110.03784`) show that the
+    image of the integral stabilizer is exactly the stabilizer of the divided
+    discriminant datum ``D(marked)`` in the full discriminant image
+    ``chi(O(L)) = O(A_L)``.  Hence the double cosets are in bijection with the
+    finite ``O(A_L)``-orbit of ``D(marked)``, and one integral lift per datum
+    carried by the orbit walk is a complete transversal of actual ``Gamma``-orbit
+    representatives on the original integral lattice.
+
+    Every hypothesis is checked before the route is used: ``Gamma`` contains the
+    character kernel and has trivial character image, the ambient discriminant
+    character is onto ``O(A_L)`` with 2-elementary ``A_L``, and the only
+    character factors are discriminant and spinor.  Otherwise the route declines
+    and the provider's general finite-image splitting runs unchanged.
+    """
+    from sage_extensions.categories.group.predicate_subgroups import (
+        PredicateSubgroups,
+    )
+
+    if not (
+        subgroup in PredicateSubgroups(self)
+        and subgroup.supergroup() is self
+        and subgroup.contains_character_kernel()
+    ):
+        return None
+    quotient = subgroup.finite_character_quotient()
+    product_order = _joint_product_order(quotient)
+    if product_order <= 10**6:
+        return None
+    if not quotient._has_discriminant or quotient.determinant_kernel:
+        return None
+    model = _faithful_model(quotient)
+    if (
+        int(libgap.Order(model["condition"])) != 1
+        or int(libgap.Order(model["image"])) != product_order
+    ):
+        return None
+    factors = quotient._model_factors()
+    if any(label not in ("discriminant", "spinor") for label, _group in factors):
+        return None
+    discriminant_order = int(quotient._discriminant_group.cardinality())
+    factor_orders = [int(group.cardinality()) for _label, group in factors]
+    if product_order != discriminant_order * 2 or factor_orders[0] != discriminant_order:
+        return None
+
+    lattice = self.lattice()
+    coordinates = _elementary_abelian_coordinates(lattice.discriminant_group())
+    if coordinates is None:
+        return None
+    category = self._marking_category(marked)
+    datum = _marked_character_datum(marked, coordinates)
+    transversal = _character_datum_transversal(quotient, datum, coordinates)
+    _certify_permutation_law(quotient, model)
+    return finite_ordered_set(
+        _moved_marked_object(category, marked, rows) for rows in transversal
+    )
+
 _PRODUCT_ORDER_CACHE = {}
 
 
@@ -780,6 +1192,22 @@ def install() -> None:
 
         image._sage_indefinite_port_cached_image = True
         _orthogonal_quotients.OrthogonalCharacterQuotient.image = image
+
+    from sage_extensions.categories import orthogonal_quotients as _orthogonal_quotients
+
+    from sage_extensions.categories.lattice_morphisms import LatticeIsometryMor
+
+    original_split_orbit = LatticeIsometryMor.split_orbit
+    if not getattr(original_split_orbit, "_sage_indefinite_port_character_datum", False):
+
+        def split_orbit(self, marked, subgroup):
+            lifted = _split_orbit_by_character_datum(self, marked, subgroup)
+            if lifted is not None:
+                return lifted
+            return original_split_orbit(self, marked, subgroup)
+
+        split_orbit._sage_indefinite_port_character_datum = True
+        LatticeIsometryMor.split_orbit = split_orbit
 
     original = IntersectionSubgroups.ParentMethods._character_intersection_generating_morphism
     if getattr(original, "_sage_indefinite_port_finite_image", False):
@@ -838,8 +1266,6 @@ def install() -> None:
 
     generating_morphism._sage_indefinite_port_finite_image = True
     IntersectionSubgroups.ParentMethods._character_intersection_generating_morphism = generating_morphism
-
-    from sage_extensions.categories import orthogonal_quotients as _orthogonal_quotients
 
     _original_general_image_certificate = _orthogonal_quotients.general_image_certificate
     _orthogonal_quotients.general_image_certificate = _exact_datum_image_certificate
