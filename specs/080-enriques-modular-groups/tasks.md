@@ -24,10 +24,21 @@ Budget: 1h
     goals = []
     description = "returned by contribution audit 1 of run c5a29b1b (`.specify/workflows/runs/c5a29b1b/audit-1.md`, findings H3, D1, H2 and D4). Role: the mathematical test author, who is not the implementer of T004 or of T009; the only file changed is T004's node. (H3) The enumeration guard imports its two provider owners directly, `_TransversalCosets` of `sage_extensions.categories.group.groups` and `PredicateSubgroups.ParentMethods` of `sage_extensions.categories.group.predicate_subgroups`, and records `__init__`, `finite_index_schreier_generators` and `finite_index_schreier_generating_morphism` on them by plain attribute access, with no `try`, no `except` and no `hasattr`; an absent name fails the node. (D1) The helpers `raises` and `replay_rejects` are replaced by `pytest.raises` at each of their uses, with the same exception types and the same calls. (H2, test half) The string `\"U\"` leaves the list of Gram inputs for which `recognized_blocks` is asserted to return `None`; every other input of that list stays. (D4, test half) The unused variable `n` of `oversized_orbit` is removed. No expected value, mathematical input, witness, specimen or completeness assertion changes; the change is a mechanical refactoring in the sense of CONTRIBUTING.md \"Mandatory mathematical review\", and its source-fidelity check is part of T010."
     acceptance = "The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`, with `src` as at 1a64945e. `grep -nE '^\\s*(try:|except\\b.*:)|hasattr\\(' tests/test_enriques_kernel_certificate.py` prints nothing, and `ruff check --no-cache --select F841 tests/test_enriques_kernel_certificate.py` reports nothing. `git diff 1a64945e -- tests/test_enriques_kernel_certificate.py` shows only the four changes of the description: every assertion of 1a64945e other than `recognized_blocks(\"U\") is None` is still executed with the same inputs and expected values, and with `_TransversalCosets` or either `finite_index_schreier_*` name absent from the provider the node fails at the guard instead of passing."
+### Unit 5: T009
+Paths: src/sage_indefinite_port/indefinite/stable_congruence.py
+Budget: 1h
+- [x] T009 id = "T009"
+    order = 2
+    prerequisites = ["T008"]
+    requirements = []
+    evidence = {"pending": "Contribution audit 1 of run c5a29b1b (finding H2 and the src half of D4): `recognized_blocks` and `is_stable_positive_kernel_element` catch the typed error of malformed input and return `None` or `False`, the values of their ordinary answers (POLICY.NO_EXCEPTION_CONTROL_FLOW), and `shift` in `_small_representative` is unused."}
+    goals = []
+    description = "returned by contribution audit 1 of run c5a29b1b (`.specify/workflows/runs/c5a29b1b/audit-1.md`, findings H2 and D4). Role: the implementer, who edits no test. (H2) `recognized_blocks` compares `gram` with the standard Gram matrices of the supported block orders directly and catches nothing, so a Gram matrix that is none of them, a rational one included, matches none and gives `None`; `is_stable_positive_kernel_element` no longer catches `StableKernelHypothesisError` or `StableKernelMembershipError`, so malformed input raises. The sentence `it never raises` of `repair.md` (\"Evidence path for a caller who checks the claim\") was written by run c5a29b1b and is not a standard for this task. (D4, src half) The unused variable `shift` of `_small_representative` is removed (ruff `RUF059`). The findings `B019` and `UP033` of the same ruff run stay with #36. No public name, signature, certificate or return value on well-formed input changes."
+    acceptance = "The single check `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate` passes at the commit, run privately by `just test-node 'tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate'`, on the node as T008 left it and unchanged by this task. `recognized_blocks` and `is_stable_positive_kernel_element` contain no `try` and no `except` (`sed -n '/^def recognized_blocks/,/^def /p;/^def is_stable_positive_kernel_element/,/^def /p' src/sage_indefinite_port/indefinite/stable_congruence.py | grep -nE 'try:|except'` prints nothing), and `ruff check --no-cache --select RUF059 src/sage_indefinite_port/indefinite/stable_congruence.py` reports nothing. The diff of the commit touches only `stable_congruence.py` and the T009 box."
 ### Unit 2: T005
 Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_port/indefinite/stable_congruence.py, references/stable-discriminant-kernel-rewriting.md, tests/test_enriques_gamma_h_composition.py
 - [ ] T005 id = "T005"
-    order = 2
+    order = 3
     prerequisites = ["T004"]
     requirements = []
     evidence = {"pending": "The stable-positive kernel is not composed through the existing public subgroup boundary; finite-image order checks alone cannot detect omitted kernel generators."}
@@ -37,7 +48,7 @@ Paths: src/sage_indefinite_port/indefinite/recursive.py, src/sage_indefinite_por
 ### Unit 3: T006
 Paths: src/sage_indefinite_port/indefinite/marked_lattices.py, src/sage_indefinite_port/indefinite/isotropic_induction.py, src/sage_indefinite_port/indefinite/recursive.py, references/enriques-public-records.md, tests/test_enriques_public_records.py
 - [ ] T006 id = "T006"
-    order = 3
+    order = 4
     prerequisites = ["T005"]
     requirements = []
     evidence = {"pending": "The orbit route has an independently measured apex-stabilizer/conversion wall, and existing count assertions do not check exact integral stabilizer generators or transporter records."}

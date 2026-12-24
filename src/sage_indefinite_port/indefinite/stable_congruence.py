@@ -114,25 +114,18 @@ def standard_gram(blocks):
 
 
 def _integer_matrix(entries, what: str, error=StableKernelHypothesisError):
-    try:
-        rows = [list(row) for row in entries] if not hasattr(entries, "rows") else [list(row) for row in entries.rows()]
-        if not rows or any(len(row) != len(rows[0]) for row in rows):
-            raise ValueError("ragged or empty")
-        for row in rows:
-            for entry in row:
-                if isinstance(entry, bool) or entry not in ZZ:
-                    raise ValueError(f"non-integral entry {entry!r}")
-        return matrix(ZZ, rows)
-    except (TypeError, ValueError) as exc:
-        raise error(f"{what} is not an integer matrix: {exc}") from exc
+    rows = [list(row) for row in entries]
+    if not rows or any(len(row) != len(rows[0]) for row in rows):
+        raise error(f"{what} is not an integer matrix: ragged or empty")
+    for row in rows:
+        for entry in row:
+            if isinstance(entry, bool) or entry not in ZZ:
+                raise error(f"{what} is not an integer matrix: non-integral entry {entry!r}")
+    return matrix(ZZ, rows)
 
 
 def recognized_blocks(gram) -> tuple[str, ...] | None:
     r"""The supported block order whose standard Gram matrix is exactly ``gram``, if any."""
-    try:
-        gram = _integer_matrix(gram, "gram")
-    except StableKernelHypothesisError:
-        return None
     import itertools
 
     for block_set in _SUPPORTED_BLOCK_SETS:
@@ -385,11 +378,8 @@ def acts_trivially_on_discriminant(gram, matrix_) -> bool:
 
 def is_stable_positive_kernel_element(gram, matrix_) -> bool:
     r"""Integral isometry with trivial real spinor sign and trivial discriminant action."""
-    try:
-        gram = _integer_matrix(gram, "gram")
-        isometry = _integer_matrix(matrix_, "matrix", StableKernelMembershipError)
-    except (StableKernelHypothesisError, StableKernelMembershipError):
-        return False
+    gram = _integer_matrix(gram, "gram")
+    isometry = _integer_matrix(matrix_, "matrix", StableKernelMembershipError)
     if isometry.dimensions() != gram.dimensions():
         return False
     if isometry.transpose() * gram * isometry != gram:
@@ -617,7 +607,7 @@ class _Descent:
         r"""`n'' \equiv n' \pmod{modulus}` in `U \oplus E_8(-2)` with `|(n'',n'')| < modulus^2`."""
         modulus = abs(modulus)
         if d:
-            shift, remainder = _e8_reduce(d, modulus)
+            _, remainder = _e8_reduce(d, modulus)
             _, _, cartan = _e8_standard_frame()
             height = int(remainder * cartan * remainder)  # (n'', n'') = 2 alpha beta - 2 height
             remainder = [int(entry) for entry in remainder]
