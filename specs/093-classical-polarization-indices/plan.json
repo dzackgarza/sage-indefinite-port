@@ -1,0 +1,374 @@
+{
+  "schema_version": "speckit.plan.v1",
+  "feature": "093-classical-polarization-indices",
+  "title": "Tasks for classical polarization indices in degrees 2, 6 and 10",
+  "issue": "dzackgarza/sage-indefinite-port#93",
+  "workflow": "owner-sdd",
+  "requirements": [
+    {
+      "id": "FR-002",
+      "statement": "Requirement FR-002 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-002"
+    },
+    {
+      "id": "FR-006",
+      "statement": "Requirement FR-006 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-006"
+    },
+    {
+      "id": "FR-007",
+      "statement": "Requirement FR-007 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-007"
+    },
+    {
+      "id": "SC-002",
+      "statement": "Requirement SC-002 (see spec.md)",
+      "acceptance": "Verified by tasks referencing SC-002"
+    },
+    {
+      "id": "FR-008",
+      "statement": "Requirement FR-008 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-008"
+    },
+    {
+      "id": "SC-004",
+      "statement": "Requirement SC-004 (see spec.md)",
+      "acceptance": "Verified by tasks referencing SC-004"
+    },
+    {
+      "id": "FR-004",
+      "statement": "Requirement FR-004 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-004"
+    },
+    {
+      "id": "SC-003",
+      "statement": "Requirement SC-003 (see spec.md)",
+      "acceptance": "Verified by tasks referencing SC-003"
+    },
+    {
+      "id": "FR-003",
+      "statement": "Requirement FR-003 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-003"
+    },
+    {
+      "id": "FR-005",
+      "statement": "Requirement FR-005 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-005"
+    },
+    {
+      "id": "FR-001",
+      "statement": "Requirement FR-001 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-001"
+    },
+    {
+      "id": "FR-009",
+      "statement": "Requirement FR-009 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-009"
+    },
+    {
+      "id": "FR-010",
+      "statement": "Requirement FR-010 (see spec.md)",
+      "acceptance": "Verified by tasks referencing FR-010"
+    },
+    {
+      "id": "SC-001",
+      "statement": "Requirement SC-001 (see spec.md)",
+      "acceptance": "Verified by tasks referencing SC-001"
+    },
+    {
+      "id": "SC-005",
+      "statement": "Requirement SC-005 (see spec.md)",
+      "acceptance": "Verified by tasks referencing SC-005"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "v1.1",
+      "title": "The three indices are derived from the E10 Coxeter data without the port",
+      "deliverable": "The E10 Coxeter data determines the stabilizer image and index for degrees 2, 6 and 10. The three derivations have an accepted independent review recorded beside their source.",
+      "inspect": "just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_10]' (likewise [degree_2], [degree_6]); read references/classical-polarization-indices.md and the review comment on #93 linked from its \"Review record\"",
+      "acceptance_cmd": "just _accept-093-expected",
+      "budget_hours": 7
+    },
+    {
+      "id": "v1.2",
+      "title": "Certify the public generators and reject the finite lift group",
+      "deliverable": "For degrees 2, 6 and 10 the public generators satisfy the independently reviewed generation certificate. The finite lift group fails it in degree 10.",
+      "inspect": "Run the finite-lift control and the three public-generator nodes. Compare the certificate with the proof in `references/classical-polarization-indices.md` and the independent review of each node.",
+      "acceptance_cmd": "just _accept-093-control && just _accept-093-certificate",
+      "budget_hours": 12
+    },
+    {
+      "id": "v1.4",
+      "title": "Reproduce the three polarization indices at one released port and provider pair",
+      "deliverable": "A Sage user can reproduce the three indices and the certificate on a single released pair from the ten recorded node results, exact revisions, fixture digest, image and commands.",
+      "inspect": "Open `references/classical-polarization-delivery.md`. On the recorded image and revisions repeat one frozen degree and its two independent checks. Verify the negative control and all ten outcomes in the record.",
+      "acceptance_cmd": "just _accept-093-delivery",
+      "budget_hours": 4
+    }
+  ],
+  "units": [
+    {
+      "id": "U01",
+      "milestone_id": "v1.1",
+      "paths": [
+        "tests/test_classical_polarization_expected.py",
+        "references/classical-polarization-indices.md",
+        "justfile"
+      ],
+      "budget_hours": 3,
+      "agent_class": "standard",
+      "task_ids": [
+        "T001"
+      ]
+    },
+    {
+      "id": "U08",
+      "milestone_id": "v1.1",
+      "paths": [
+        "tests/test_classical_polarization_expected.py",
+        "references/classical-polarization-indices.md"
+      ],
+      "budget_hours": 1,
+      "agent_class": "standard",
+      "task_ids": [
+        "T008"
+      ]
+    },
+    {
+      "id": "U09",
+      "milestone_id": "v1.1",
+      "paths": [
+        "tests/test_classical_polarization_expected.py",
+        "references/classical-polarization-indices.md",
+        "specs/093-classical-polarization-indices/spec.md"
+      ],
+      "budget_hours": 1,
+      "agent_class": "standard",
+      "task_ids": [
+        "T009"
+      ]
+    },
+    {
+      "id": "U02",
+      "milestone_id": "v1.1",
+      "paths": [
+        "references/classical-polarization-indices.md"
+      ],
+      "budget_hours": 2,
+      "agent_class": "standard",
+      "task_ids": [
+        "T002"
+      ]
+    },
+    {
+      "id": "U03",
+      "milestone_id": "v1.2",
+      "paths": [
+        "tests/test_classical_polarization_certificate.py",
+        "references/classical-polarization-indices.md",
+        "justfile"
+      ],
+      "budget_hours": 3,
+      "agent_class": "standard",
+      "task_ids": [
+        "T003"
+      ]
+    },
+    {
+      "id": "U04",
+      "milestone_id": "v1.2",
+      "paths": [
+        "references/classical-polarization-indices.md"
+      ],
+      "budget_hours": 2,
+      "agent_class": "standard",
+      "task_ids": [
+        "T004"
+      ]
+    },
+    {
+      "id": "U05",
+      "milestone_id": "v1.2",
+      "paths": [
+        "tests/test_classical_polarization_certificate.py",
+        "references/classical-polarization-indices.md",
+        "justfile"
+      ],
+      "budget_hours": 4,
+      "agent_class": "standard",
+      "task_ids": [
+        "T005"
+      ]
+    },
+    {
+      "id": "U06",
+      "milestone_id": "v1.2",
+      "paths": [
+        "references/classical-polarization-indices.md"
+      ],
+      "budget_hours": 3,
+      "agent_class": "standard",
+      "task_ids": [
+        "T006"
+      ]
+    },
+    {
+      "id": "U07",
+      "milestone_id": "v1.4",
+      "paths": [
+        "references/classical-polarization-delivery.md",
+        "justfile"
+      ],
+      "budget_hours": 4,
+      "agent_class": "standard",
+      "task_ids": [
+        "T007"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T001",
+      "description": "Role: independent test author A, who implements neither #80 T004 nor #80 T005 and is not the reviewer of T002, T004 or T006, appointed for the owner by the coordinating session and not by an author or an implementer. Write `references/classical-polarization-indices.md` with the sections for D-1 to D-7 of `specs/093-classical-polarization-indices/spec.md` (lattices; discriminant groups and their identification; maps and groups with the real spinor norm convention; the modular group; the public call; the table of the three cases with the erratum of the degree-2 prose; the stabilizer of h from the Coxeter data), carrying every source locator that the specification gives for them, and an empty last section \"Review record\". Write `tests/test_classical_polarization_expected.py` with one parametrized test `test_parabolic_stabilizer_image_and_index` with the ids `degree_2`, `degree_6`, `degree_10` (cases 1, 4, 7). The module imports nothing from `sage_indefinite_port` and nothing from `sage_extensions`; it reads `tests/fixtures/e10_fundamental_domain.json`, `tests/fixtures/enriques_87_polarizations.json` and `tests/fixtures/enriques_classical_indices.json`, and its docstring cites the sections of the reference document and the source locators that cover its inputs and asserted results (never \"Review record\"). Each node asserts the four acceptance scenarios of User Story 1 of the specification: (1) h^2 is the degree, the ten pairings of h with the simple roots are non-negative and equal the row of D-7, and the labels of the roots orthogonal to h equal the fixture's `walls`; (2) the Cartan matrix of the roots of J has the Coxeter type of D-7 (A1+E8, A2+E7, A9) and |W_J| computed from the type is the value of D-7; (3) each simple reflection s_j (j in J), as an integer matrix on the fixture basis, preserves the Gram matrix and fixes h, and the subgroup of GL_10(F_2) generated by their reductions modulo 2 has order `gamma_h_over_stable_order` of the fixture row (696729600, 17418240, 3628800), equal to |W_J| divided by the number of elements of W_J trivial modulo 2, with -1 on the E8(-1) summand exhibited for case 1; (4) |O^+(F_2^10)| from the classical formula at q = 2, n = 5 equals 2^21 * 3^5 * 5^2 * 7 * 17 * 31 = 46998591897600, and its quotient by the order of (3) is `index_in_O_plus_N` of the fixture row (67456, 2698240, 12951552) with the factorizations of the specification. Add to the `justfile` the private recipe `_accept-093-expected`, which runs the three nodes, each in its own process, with `just test-node`. No file under `tests/acceptance/`, `tests/fixtures/` or `src/` is changed.",
+      "prerequisites": [],
+      "requirements": [
+        "FR-002",
+        "FR-006",
+        "FR-007",
+        "SC-002"
+      ],
+      "acceptance": "Each of `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2]'`, `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_6]'` and `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_10]'` passes at the commit, each node asserting scenarios 1 to 4 of User Story 1 of `specs/093-classical-polarization-indices/spec.md`; `just _accept-093-expected` runs exactly these three nodes and passes; the module imports nothing from `sage_indefinite_port` or `sage_extensions`.",
+      "expected_evidence": "No check derives the three image groups and indices from the E10 Coxeter data without the port; references/classical-polarization-indices.md does not exist."
+    },
+    {
+      "id": "T008",
+      "description": "Role: independent test author A, who implements neither #80 T004 nor #80 T005 and is not the reviewer of T002, T004 or T006, appointed for the owner by the coordinating session and not by an author or an implementer. Returned by contribution audit 1 of run 4efc527d (finding H1, holding; finding D3 rides with it). Uses from T001: the module `tests/test_classical_polarization_expected.py` with its three nodes and `references/classical-polarization-indices.md`. H1 correction: replace `coxeter_type` by Sage's Cartan-type recognition compared with the D-7 type; keep the Humphreys 2.11 orders table that scenario 2 names; drop the Humphreys 2.4 classification citation that only the classifier needed (module docstring and reference document). D3 correction: drop the three assertions that cannot fail for a reason connected to the claim under test: the fixture flag asserted against itself (`domain[\"orthogonal_group_equals_weyl_group\"] is True`), `s * root == -root`, and the assert inside the helper `reflection`, which returns what its formula spells out. The four scenarios of User Story 1 stay asserted in each node, and T001's acceptance is unchanged. No file under `tests/acceptance/`, `tests/fixtures/` or `src/` is changed.",
+      "prerequisites": [
+        "T001"
+      ],
+      "requirements": [
+        "FR-002",
+        "FR-006",
+        "FR-007",
+        "SC-002"
+      ],
+      "acceptance": "Each of `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2]'`, `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_6]'` and `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_10]'` passes at the commit; the type check of scenario 2 uses Sage's Cartan-type recognition and no hand-written classifier remains in the module; the Humphreys 2.4 citation is gone from the module docstring and from `references/classical-polarization-indices.md`; `just _accept-093-expected` passes.",
+      "expected_evidence": "Contribution audit 1 of run 4efc527d, finding H1 (POLICY.NO_BESPOKE_REINVENTION): a 40-line hand-written Dynkin-diagram classifier (`coxeter_type`, tests/test_classical_polarization_expected.py:153-192) decides scenario 2's Coxeter type, which the installed Sage owns (`CartanMatrix(C).cartan_type()`), with a recall-only citation of Humphreys 2.4 in the docstring and the reference document that only the classifier needs; finding D3: three assertions of the module cannot fail for a reason connected to the claim under test."
+    },
+    {
+      "id": "T009",
+      "description": "Role: independent test author A (the author of T001 and T008), who implements neither #80 T004 nor #80 T005 and is not the reviewer of T002, T004 or T006, appointed for the owner by the coordinating session and not by an author or an implementer. Returned by independent review pass 1 of T002 (run 8aef95c3), whose comment https://github.com/dzackgarza/sage-indefinite-port/issues/93#issuecomment-8037350246 states the ground and the corrections; read it first. Uses from T008: the module `tests/test_classical_polarization_expected.py` with its three nodes and `references/classical-polarization-indices.md` as they stand at 3fd9ec6d. Correction 1 (the ground of the rejection): `Theorem 1.12(c)` becomes `Theorem 1.12(a)` in section D-7 of the reference document, in the module docstring (Scenario 3) and in D-7 of `spec.md`. Correction 2: D-2 of the reference document and of `spec.md` cite Nikulin, Integral symmetric bilinear forms and some of their applications, Proposition 1.5.1, for the gluing `gamma: D(M) -> D(N)` with `q_N(gamma(x)) = -q_M(x)` of two mutually orthogonal primitive sublattices of an even unimodular lattice; the statement for even unimodular overlattices is Proposition 1.6.1 (quoted under that number in Nikulin, arXiv:1504.00326, Section 3), and 1.5.1 is the general statement on primitive embeddings of which it is the unimodular case: cite `Proposition 1.6.1 (the unimodular case of Proposition 1.5.1)`. The reviewer did not open Nikulin's 1979 text; if the author opens it and finds another number, the author cites what the text shows and says so in the commit message. Correction 3: D-6 of the reference document (the paragraph `Erratum of the degree-2 prose`) and of `spec.md` say that the pinned preprint prints `2^7 * 7 * 31` and `a quotient that follows from it (source 1275, 1278-1280)`; line 1278 of the pinned source prints the quotient as `2^14 * 3^5 * 5^2 * 7 * 31` = 21598617600, which equals neither `46998591897600 / 27776 = 2^14 * 3^5 * 5^2 * 17 = 1692057600` nor the order 696729600 of the source's table: say that the displayed quotient is a second misprint and equals neither value, keeping the locators and the rest of the paragraph. Also align the sentence of the document's introduction `Sections D-1 to D-7 are cited by` the module with the docstring's list of governing sections (D-1 to D-4, D-6, D-7; D-5 is not cited by the module), by correcting the sentence. No input, assertion or expected value of the three nodes changes, no executable line of the module changes, the section \"Review record\" stays empty, and no file under `tests/acceptance/`, `tests/fixtures/` or `src/` is changed. After this unit lands, reviewer R reviews again at the corrected commit (T002).",
+      "prerequisites": [
+        "T008"
+      ],
+      "requirements": [
+        "FR-006",
+        "FR-007"
+      ],
+      "acceptance": "Each of `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2]'`, `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_6]'` and `just test-node 'tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_10]'` passes at the commit and `just _accept-093-expected` passes; `Theorem 1.12(c)` occurs in none of `references/classical-polarization-indices.md`, `tests/test_classical_polarization_expected.py` and the D-sections of `specs/093-classical-polarization-indices/spec.md`, each of which cites Theorem 1.12(a) for the stabilizer of a point of the closed chamber; D-2 of the document and of `spec.md` cite Nikulin, Proposition 1.6.1; the erratum paragraph of D-6 of the document and of `spec.md` states the printed quotient `2^14 * 3^5 * 5^2 * 7 * 31` and that it equals neither value; the diff of the module is confined to its docstring; the section \"Review record\" is empty.",
+      "expected_evidence": "Independent review pass 1 of T002 (run 8aef95c3; comment https://github.com/dzackgarza/sage-indefinite-port/issues/93#issuecomment-8037350246) rejects the three nodes of T001 at aaa314d1 on one ground, a wrong source locator: section D-7 of `references/classical-polarization-indices.md` (line 187), the docstring of `tests/test_classical_polarization_expected.py` (Scenario 3, line 59) and D-7 of `specs/093-classical-polarization-indices/spec.md` cite Humphreys, Reflection groups and Coxeter groups, Theorem 1.12(c), for the statement that the stabilizer of a point of the closed chamber is generated by the simple reflections that fix it; that statement is Theorem 1.12(a), and (c) is the statement that the isotropy group of an arbitrary point is generated by the reflections it contains. User Story 4, scenario 3, of the specification makes a wrong locator a rejection of the pass. The review found no false assertion, input or expected value and reproduced the orders 696729600, 17418240, 3628800 and the indices 67456, 2698240, 12951552 by a second method."
+    },
+    {
+      "id": "T002",
+      "description": "Role: independent reviewer R, distinct from the author of T001 and from the implementers of #80 T004 and #80 T005, appointed for the owner by the coordinating session and not by an author or an implementer. Review the corrected revision after T008 and T009, including the source and gluing locators required by T009. Uses from T001: the three nodes `tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2|degree_6|degree_10]` and the sections of `references/classical-polarization-indices.md` that they cite. Review them under CONTRIBUTING.md, Mandatory mathematical review, as User Story 4, scenarios 1 and 3, of the specification state, trying to falsify each assertion: open each cited source at its locator (the pinned source `references/vendor/arxiv/2302.01679/Enriques_compu_rev.tex`, the fixtures, and Humphreys, Reflection groups and Coxeter groups, Theorem 1.12(a), Section 5.13 and the table of orders of Section 2.11, which the design reviewer did not open), rederive the stabilizer statement and the three Coxeter types from the fixture, and recompute the three orders of H_h by a method other than the test's (for example from the kernel of reduction modulo 2 on W_J). Post one comment on https://github.com/dzackgarza/sage-indefinite-port/issues/93 that states, for each of the three nodes: the node, the port and provider revisions, the test author, the distinct reviewer, the reviewer's reasoning or independently reproduced result, the date and the decision, with the reproduced orders and indices. Add one line to the section \"Review record\" of `references/classical-polarization-indices.md`: the URL of the comment, the reviewed commit and the decision per node. The line changes no other section. A rejected assertion is returned to the test author as one unchecked unit inserted immediately before the first unfinished unit (runbook, Publication of a unit), and the Review record lists only accepted nodes as accepted.",
+      "prerequisites": [
+        "T001",
+        "T009"
+      ],
+      "requirements": [
+        "FR-008",
+        "SC-004"
+      ],
+      "acceptance": "The comment exists on #93 with an accepting decision for each of the three nodes of T001 and the independently reproduced orders 696729600, 17418240, 3628800 and indices 67456, 2698240, 12951552; the \"Review record\" line of `references/classical-polarization-indices.md` links it with the reviewed commit; no other section of the document differs from the reviewed commit; `just _accept-093-expected` passes.",
+      "expected_evidence": "The three nodes of T001 have no independent review; without one they may be run as diagnostics only (CONTRIBUTING.md, Mandatory mathematical review)."
+    },
+    {
+      "id": "T003",
+      "description": "Role: independent test author A (as T001). Uses from T001: `references/classical-polarization-indices.md`, which this task extends, and its derivation of J and of the simple reflections s_j for case 7. Add to `references/classical-polarization-indices.md`, after the existing sections and before \"Review record\", the sections for D-8 (the certificate lemma with conditions (a), (b), (c) and its proof, cited to `references/enriques-kernel-generation.md`, section \"Image-lift extension\", and to audit comment 7279785243) and D-9 (the standard model N_std = U + E10(2), the finite lift group F = <1_U + s_j : j in J> and the isometry t: e -> e, f -> f + a, a -> a, c -> c - 2e, with its verification), changing no existing section. Create `tests/test_classical_polarization_certificate.py` with the node `test_certificate_rejects_the_finite_lift_group[degree_10]` (parametrized with the single id `degree_10`, case 7), which works on N_std, makes no public call and imports nothing from `sage_indefinite_port`; its docstring cites the sections and locators that cover it. In the same module write the procedures for conditions (a) and (b) that T005 reuses: integrality with integral inverse, preservation of the Gram matrix, real spinor norm in the convention of D-3 (a reflection in v has real spinor norm +1 exactly when (v,v) < 0), the action on the discriminant group, and subgroup equality by mutual containment of generating sets (never by order alone). The node asserts the three scenarios of User Story 3: (1) F satisfies (a) and (b) by those procedures against the reference image generated by the reductions modulo 2 of the s_j on the classes x/2, the image has order 3628800 and 46998591897600 // 3628800 = 12951552; (2) t is integral with integral inverse, preserves the Gram matrix of N_std, acts trivially on D(N_std) and has real spinor norm +1; (3) every generator of F fixes the basis vector f and t(f) = f + a != f, so t is in K(N_std) and not in <F>, and condition (c) fails for F. No word is requested for F. Add to the `justfile` the private recipe `_accept-093-control`, which runs this node with `just test-node`.",
+      "prerequisites": [
+        "T001"
+      ],
+      "requirements": [
+        "FR-004",
+        "FR-006",
+        "FR-007",
+        "SC-003"
+      ],
+      "acceptance": "`just test-node 'tests/test_classical_polarization_certificate.py::test_certificate_rejects_the_finite_lift_group[degree_10]'` passes at the commit, asserting scenarios 1 to 3 of User Story 3 of `specs/093-classical-polarization-indices/spec.md`; `just _accept-093-control` runs exactly this node and passes; `just _accept-093-expected` still passes; no section of `references/classical-polarization-indices.md` that T002 reviewed is changed.",
+      "expected_evidence": "No check shows that the certificate conditions reject the audit's finite lift group F, which satisfies everything the frozen assertions read (audit comment 7279785243 on #93, finding SIP-093-F01)."
+    },
+    {
+      "id": "T004",
+      "description": "Role: independent reviewer R (as T002), distinct from the author of T003 and from the implementers of #80 T004 and #80 T005. Uses from T003: the node `tests/test_classical_polarization_certificate.py::test_certificate_rejects_the_finite_lift_group[degree_10]`, the condition procedures of its module and the sections for D-8 and D-9 of `references/classical-polarization-indices.md`. Review them under CONTRIBUTING.md, Mandatory mathematical review, trying to falsify each assertion: the lemma D-8 and its proof, including its use of the surjectivity of pi_N restricted to O^+(N) (source 337-340); the verification that t is an integral isometry in K(N_std) (trivial action on the discriminant group, real spinor norm +1 by the real path); the invariant (every element of <F> fixes f, t does not); and that the node fails for a family of finite-image lifts and passes for no other reason. Post one comment on https://github.com/dzackgarza/sage-indefinite-port/issues/93 that states for the node: the node, the port and provider revisions, the test author, the distinct reviewer, the reviewer's reasoning or independently reproduced result, the date and the decision. Add one line to the section \"Review record\" of `references/classical-polarization-indices.md`: the URL of the comment, the reviewed commit and the decision. The line changes no other section. A rejected assertion is returned to the test author as one unchecked unit inserted immediately before the first unfinished unit (runbook, Publication of a unit), and the Review record lists only accepted nodes as accepted.",
+      "prerequisites": [
+        "T003"
+      ],
+      "requirements": [
+        "FR-008",
+        "SC-004"
+      ],
+      "acceptance": "The comment exists on #93 with an accepting decision for the node of T003 and the reviewer's reasoning on D-8, D-9 and the invariant; the \"Review record\" line of `references/classical-polarization-indices.md` links it with the reviewed commit; no other section of the document differs from the reviewed commit; `just _accept-093-control` passes.",
+      "expected_evidence": "The negative control of T003 and the sections for D-8 and D-9 have no independent review."
+    },
+    {
+      "id": "T005",
+      "description": "Role: independent test author A (as T001), who implements neither #80 T004 nor #80 T005. Uses from T003: the module `tests/test_classical_polarization_certificate.py` and its procedures for conditions (a) and (b). Uses from #80 T004 (module `sage_indefinite_port.indefinite.stable_congruence`; `references/stable-discriminant-kernel-rewriting.md`, section \"Python entry points\"): `standard_gram(blocks)`, `stable_positive_kernel_generators(gram, blocks)`, `stable_positive_kernel_generator_names(blocks)`, `evaluate_signed_word(matrices, word, rank=None)`, and the accepted generation certificate `tests/test_enriques_kernel_certificate.py::test_stable_positive_kernel_generation_certificate`, which this task does not repeat. Uses from #80 T010: the accepted state of that certificate, the independent review recorded in comment 8032297088 on #80 at the reviewed revision `b278b6f3` and linked from `references/stable-discriminant-kernel-rewriting.md`. Uses from #80 T005: the public route `_gamma_h(...).group_generators()` composed from T004's kernel family and image lifts, and the two operations `stable_positive_kernel_transport(gram) -> (blocks, P)` and `public_family_kernel_word(gram, family, matrix_) -> word` of `specs/080-enriques-modular-groups/contracts/public-family-words.md`. Add to `references/classical-polarization-indices.md`, before \"Review record\", the sections for DEC-3 (the identification gamma_pub = involution.primitive_extension().glue(), the transport tau, the reference image H_h^pub and the K3-graph assertion) and DEC-4 (the 40 witnesses and their transport). Add to the module the parametrized test `test_public_generators_generate_gamma_h_plus` with the ids `degree_2`, `degree_6`, `degree_10`; one node per case (DEC-9). The module docstring is extended with the sections for DEC-3 and DEC-4 and their source locators (FR-006); this is an addition and changes no existing docstring line. Imports from `sage_indefinite_port` and `sage_extensions` are made inside the test `test_public_generators_generate_gamma_h_plus` (or its fixture) and not at module level, so that the node of T003 keeps importing neither. Each node makes the public call exactly as D-5 of the specification states it (the same catalogue involution, cached transport and expression as `tests/acceptance/test_boundaries.sage:223-255`, with the helpers `lattice` and `element` imported unchanged from `tests/acceptance/consumer.py`; the frozen test module is read and not imported) and asserts scenarios 1 to 5 of User Story 2: (1) tau is an integral isometry of E10(2) onto M_pub, the transported h is the polarization of the call, gamma_pub is a bijective anti-isometry D(M_pub) -> D(N_pub), and for each of the 1024 classes x the sum of representatives of x and gamma_pub(x), included by `invariant_inclusion()` and `orthogonal_complement_inclusion()`, is integral on the basis of the K3 lattice `involution.primitive_extension().lattice`; (2) condition (a) for every generator of the public family, with the procedures of T003, against H_h^pub = <gamma_pub pi_M(tau s_j tau^{-1}) gamma_pub^{-1} : j in J> built from the fixture without the port, a generator with real spinor norm -1 or without an integral inverse failing condition (a) with its position in the public family named; (3) condition (b) by mutual containment, with image order `gamma_h_over_stable_order` and 46998591897600 divided by it equal to `index_in_O_plus_N`; (4) condition (c): with G_pub the Gram matrix of N_pub, `(blocks, P) = stable_positive_kernel_transport(G_pub)`, assert `blocks == (\"U\", \"U(2)\", \"E8(-2)\")`, that P is integral with integral inverse and `P.transpose() * G_pub * P == standard_gram(blocks)`; form the 40 witnesses `P * w * P^{-1}` for w the 39 matrices `stable_positive_kernel_generators(standard_gram(blocks), blocks)` and the isometry t of D-9 written on N_B; for each obtain `public_family_kernel_word(G_pub, family, witness)` and assert that `evaluate_signed_word(family, word)` equals the witness exactly, a failing witness being named by its index and, for the 39, its name from `stable_positive_kernel_generator_names`; (5) all of these hold. This task adds to the module and to the reference document only: it changes no line of the node `test_certificate_rejects_the_finite_lift_group[degree_10]`, of the condition procedures of T003, or of the sections that T004 reviewed. If it has to change any of these, T006 reviews that node and those sections again. A node is split into several nodes of the same module only after an observed overrun of the ten-minute command limit by that node (DEC-9); no assertion changes. Add to the `justfile` the private recipe `_accept-093-certificate`, which runs the three nodes, each in its own process, with `just test-node`. No file under `src/`, `tests/acceptance/` or `tests/fixtures/` is changed.",
+      "prerequisites": [
+        "T003",
+        {
+          "issue": "dzackgarza/sage-indefinite-port#80",
+          "task": "T004"
+        },
+        {
+          "issue": "dzackgarza/sage-indefinite-port#80",
+          "task": "T005"
+        },
+        {
+          "issue": "dzackgarza/sage-indefinite-port#80",
+          "task": "T010"
+        }
+      ],
+      "requirements": [
+        "FR-003",
+        "FR-005",
+        "FR-006",
+        "FR-007",
+        "SC-003"
+      ],
+      "acceptance": "Each of `just test-node 'tests/test_classical_polarization_certificate.py::test_public_generators_generate_gamma_h_plus[degree_2]'`, `just test-node 'tests/test_classical_polarization_certificate.py::test_public_generators_generate_gamma_h_plus[degree_6]'` and `just test-node 'tests/test_classical_polarization_certificate.py::test_public_generators_generate_gamma_h_plus[degree_10]'` passes at the commit, each node asserting scenarios 1 to 5 of User Story 2 of `specs/093-classical-polarization-indices/spec.md` on the unchanged public call; `just _accept-093-certificate` runs exactly these three nodes and passes; `just _accept-093-control` still passes.",
+      "expected_evidence": "No check certifies that the generators returned by the unchanged public call generate Gamma_h^+; the two frozen assertions read only the order of their image in O(D(N))."
+    },
+    {
+      "id": "T006",
+      "description": "Role: independent reviewer R (as T002), distinct from the author of T005 and from the implementers of #80 T004 and #80 T005. Uses from T005: the three nodes `tests/test_classical_polarization_certificate.py::test_public_generators_generate_gamma_h_plus[degree_2|degree_6|degree_10]` and the sections for DEC-3 and DEC-4 of `references/classical-polarization-indices.md`. Review them under CONTRIBUTING.md, Mandatory mathematical review, as User Story 4 scenario 2 states, trying to falsify each assertion: the identification of DEC-3 and its sign (q_N(gamma_pub(x)) = -q_M(x)) and that the K3-graph assertion fixes gamma_pub as the gamma of D-2; that the reference image H_h^pub takes nothing from the port; that condition (b) is equality of subgroups; that condition (c) rests on exact evaluation of words and on #80 T004's accepted generation certificate, with P verified by the check; and that the public call is the call of D-5 unchanged. If T005 changed the node of T003, its condition procedures or a section that T004 reviewed, review that node and those sections again. Post one comment on https://github.com/dzackgarza/sage-indefinite-port/issues/93 that states, for each reviewed node: the node, the port and provider revisions, the test author, the distinct reviewer, the reviewer's reasoning or independently reproduced result, the date and the decision. Add one line to the section \"Review record\" of `references/classical-polarization-indices.md`: the URL of the comment, the reviewed commit and the decision per node. The line changes no other section. A rejected assertion is returned to the test author as one unchecked unit inserted immediately before the first unfinished unit (runbook, Publication of a unit), and the Review record lists only accepted nodes as accepted.",
+      "prerequisites": [
+        "T005"
+      ],
+      "requirements": [
+        "FR-008",
+        "SC-004"
+      ],
+      "acceptance": "The comment exists on #93 with an accepting decision for each of the three nodes of T005 (and for the node of T003 if T005 changed it) and the reviewer's reasoning; the \"Review record\" line of `references/classical-polarization-indices.md` links it with the reviewed commit; no other section of the document differs from the reviewed commit; `just _accept-093-certificate` passes.",
+      "expected_evidence": "The three certificate nodes of T005 and the sections for DEC-3 and DEC-4 have no independent review."
+    },
+    {
+      "id": "T007",
+      "description": "Role: parity operator, who writes no test and changes no assertion. Long-tail unit: no other unit has it as a prerequisite. Uses from T002, T004, T006: the seven nodes with their accepted reviews on published `main` (which then also contains #80 T004 and #80 T005, prerequisites of T005). At that published `main` commit, the unit's first step obtains the runtime: start a container of `ghcr.io/dzackgarza/sage:develop` with the checkout mounted and `SAGE_BIN=/sage/.venv/bin/sage` (the host launcher of the shared math container guide named in AGENTS.md, first section, or a job container of that image), and run `just ci-provision-sage` and `just ci-provision-julia`, the repository's acceptance provisioning, which installs the provider's published head; read the provider commit with `git -C .tmp/ci/sage-extensions rev-parse HEAD`. Run each of the ten nodes in its own process: the seven `.py` nodes `tests/test_classical_polarization_expected.py::test_parabolic_stabilizer_image_and_index[degree_2]`, `[degree_6]`, `[degree_10]`, `tests/test_classical_polarization_certificate.py::test_certificate_rejects_the_finite_lift_group[degree_10]`, `tests/test_classical_polarization_certificate.py::test_public_generators_generate_gamma_h_plus[degree_2]`, `[degree_6]`, `[degree_10]` (and any further node that DEC-9 created) with `just test-node '<node>'`; the three frozen nodes `tests/acceptance/test_boundaries.sage::test_classical_polarization_indices[degree_2]`, `[degree_6]`, `[degree_10]` with `PYTHONPATH=\"$PWD/.tmp/ci/ai-review-ci/tool-artifacts/pytest_plugins\" PYTEST_ADDOPTS='-p qc_sage_session' just test-node '<node>'` (the plugin directory exists after `just ci-provision-sage`; plain `just test-node` does not collect `.sage` nodes). Add to the `justfile` the private recipe `_accept-093-frozen`, which runs exactly these three frozen-node commands, each in its own process. The unit's commit and the milestone push that runs `_accept-093-frozen` are made in this same provisioned container, where `.tmp/ci/ai-review-ci` and the provisioned Sage exist; a push made from another shell sets `SAGE_BIN` to that container's Sage launcher and runs in the same checkout, so that the recipe finds the plugin directory and the provisioned Sage. Write `references/classical-polarization-delivery.md` as User Story 5 scenario 2 states: per node the outcome and the measured wall time; once the port revision, the provider revision, the Sage version, the image reference and digest, the SHA-256 of `tests/fixtures/enriques_classical_indices.json`, and both command forms. A node that does not pass, or does not finish, is recorded as it ended with no runtime claimed for an unfinished node, and the unit is then not complete: the failure returns to the owner of the failing node (the test author for a check of T001, T003 or T005; #80 for the public route; `dzackgarza/ai-review-ci` for the `.sage` loader `qc_sage_session`, row A1 of `specs/093-classical-polarization-indices/debt.md`) as a unit inserted before T007. No file under `tests/acceptance/` or `tests/fixtures/` is changed. Add justfile recipe _accept-093-delivery. At milestone publication it runs _accept-093-expected, _accept-093-control, _accept-093-certificate and _accept-093-frozen against the recorded released pair.",
+      "prerequisites": [
+        "T002",
+        "T004",
+        "T006"
+      ],
+      "requirements": [
+        "FR-001",
+        "FR-009",
+        "FR-010",
+        "SC-001",
+        "SC-005"
+      ],
+      "acceptance": "`references/classical-polarization-delivery.md` lists ten passing nodes (the three frozen nodes, the three of T001, the one of T003, the three of T005, and any further node that DEC-9 created) at one published port revision and one provider revision on `ghcr.io/dzackgarza/sage:develop`, each with its outcome and measured wall time, with the Sage version, image reference and digest and the SHA-256 of `tests/fixtures/enriques_classical_indices.json`, and with no skip, expected failure, changed assertion or changed fixture; `just _accept-093-frozen` runs the three frozen nodes with the plugin command form and passes.",
+      "expected_evidence": "No recorded execution shows the three unchanged frozen nodes and the seven nodes of T001, T003 and T005 passing at one published port revision and one provider revision on the research image."
+    }
+  ]
+}
